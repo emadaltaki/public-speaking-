@@ -215,7 +215,10 @@
   all('[data-t-aria]').forEach(function (el) { EN[el.dataset.tAria] = el.getAttribute('aria-label'); });
   Object.keys(EXTRA_EN).forEach(function (k) { if (!EN[k]) EN[k] = EXTRA_EN[k]; });
 
-  var lang = store(LANG_KEY) === 'ar' ? 'ar' : 'en';
+  // Arabic is hidden for now except on the admin account (app.js sets the flag).
+  var AR_OK = store('speakupfearless.arabic') === '1';
+  if (!AR_OK) { $('langBtn').hidden = true; $('langBtn2').hidden = true; }
+  var lang = AR_OK && store(LANG_KEY) === 'ar' ? 'ar' : 'en';
   function t(key) { var d = lang === 'ar' ? AR : EN; return key in d ? d[key] : EN[key]; }
 
   function applyLanguage() {

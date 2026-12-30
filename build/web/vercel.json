@@ -22,6 +22,14 @@
       "destination": "/account.html"
     },
     {
+      "source": "/training",
+      "destination": "/training.html"
+    },
+    {
+      "source": "/coach-admin",
+      "destination": "/coach-admin.html"
+    },
+    {
       "source": "/games/:id",
       "destination": "/games/:id.html"
     }

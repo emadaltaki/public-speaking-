@@ -75,7 +75,8 @@
       var d = document.documentElement;
       try {
         if (localStorage.getItem('speakupfearless.theme') === 'dark') d.dataset.theme = 'dark';
-        if (localStorage.getItem('speakupfearless.language') === 'ar') { d.lang = 'ar'; d.dir = 'rtl'; d.classList.add('ar-pending'); }
+        // Arabic is hidden for now except on the admin account.
+        if (localStorage.getItem('speakupfearless.arabic') === '1' && localStorage.getItem('speakupfearless.language') === 'ar') { d.lang = 'ar'; d.dir = 'rtl'; d.classList.add('ar-pending'); }
       } catch (_) {}
     })();
   </script>
