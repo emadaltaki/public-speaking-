@@ -116,6 +116,7 @@
     gAuto: 'الإكمال التلقائي', gAutoTag: 'أكمل كل جملة بصوت عالٍ قبل أن ينتهي الوقت.',
     moreDetails: 'أضف ملاحظة', navFaq: 'الأسئلة الشائعة', navContact: 'تواصل معنا', navHome: 'الرئيسية',
     mHi: 'مرحبًا، نحن عماد وإلياس', mHosts: 'مضيفاك في speakUnshaken', mNote: 'مكالمة فيديو 20 دقيقة. لا حاجة لإلقاء خطاب.',
+    navAbout: 'من نحن', mAboutLink: 'من نحن: قصتنا وصورنا',
     tabHome: 'الرئيسية', tabGames: 'الألعاب', tabCoach: 'المدرب الذكي', tabBook: 'احجز', tabMe: 'حسابي', mainNav: 'القائمة الرئيسية',
     langLong: 'English', langShort: 'EN', signIn: 'تسجيل الدخول', signOut: 'تسجيل الخروج', signedOut: 'تم تسجيل خروجك. نراك قريبًا!', account: 'حسابك',
     themeDark: 'المظهر الداكن', themeLight: 'المظهر الفاتح', openMenu: 'افتح القائمة', closeMenu: 'أغلق القائمة',
@@ -1026,6 +1027,9 @@
     var el = id && document.getElementById(id);
     var sec = el && el.closest('main > section');
     if (sec && sec.id === 'top') sec = null;
+    // About us shows the hosts and photos, what we practise and why we do it.
+    var about = id === 'about';
+    document.body.classList.toggle('m-about', about);
     document.body.classList.toggle('m-panel', !!sec);
     all('main > section').forEach(function (s) { s.classList.toggle('m-on', s === sec); });
     $('tabHome').toggleAttribute('aria-current', !sec);
@@ -1035,7 +1039,7 @@
     if (!phone.matches) return;
     // Jump straight to the top of what just opened (or of the intro).
     requestAnimationFrame(function () {
-      if (sec && el !== sec) el.scrollIntoView({ block: 'start', behavior: 'instant' });
+      if (sec && el !== sec && !about) el.scrollIntoView({ block: 'start', behavior: 'instant' });
       else window.scrollTo({ top: 0, behavior: 'instant' });
     });
   }

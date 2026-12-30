@@ -1063,6 +1063,15 @@
       body.m-panel main > section.hero { display: none; }
       body.m-panel main > section.m-on:not([hidden]) { display: block !important; padding-top: calc(var(--header-h) + 24px); }
       body.m-panel footer { display: block !important; }
+      /* About us: the photos and hosts, what we practise, and why we do it, on one page. */
+      body.m-about main { display: flex; flex-direction: column; }
+      body.m-about main > #community { order: -1; }
+      body.m-about main > #why, body.m-about main > #sessions { display: block !important; }
+      body.m-about main > #why .m-back, body.m-about main > #sessions .m-back { display: none; }
+      body.m-about main > #why, body.m-about main > #sessions { padding-top: 48px; }
+      .m-about-link { display: inline-flex; align-items: center; justify-content: center; gap: 4px; margin-top: 6px; color: var(--primary); font-weight: 700; font-size: 15.5px; text-decoration: none; padding: 8px; }
+      .m-about-link svg { width: 16px; height: 16px; }
+      :root[dir="rtl"] .m-about-link svg { transform: scaleX(-1); }
       body.m-panel .m-back { display: flex; width: max-content; align-items: center; gap: 6px; margin: 0 0 14px; padding: 0; border: 0; background: none; color: var(--primary); font: 700 15px var(--body); text-decoration: none; }
       .m-back svg { width: 16px; height: 16px; }
       :root[dir="rtl"] .m-back svg { transform: scaleX(-1); }
@@ -1135,6 +1144,7 @@
   </header>
   <div class="notice" id="notice" role="status" hidden><svg aria-hidden="true"><use href="#i-check"/></svg><span></span></div>
   <div class="mobile-menu" id="mobileMenu">
+    <a href="#about" data-t="navAbout">About us</a>
     <a href="#why" data-t="navWhy">Why we do this</a>
     <a href="#sessions" data-t="navSessions">Sessions</a>
     <a href="#community" data-t="navCommunity">Community</a>
@@ -1177,6 +1187,7 @@
             <a class="btn btn-ghost guest-only" href="/login?next=%2F" data-t="signIn">Sign in</a>
             <a class="btn btn-ghost member-only" href="/games" data-t="gamesCta">Play the games</a>
             <small><svg aria-hidden="true"><use href="#i-check"/></svg><span data-t="mNote">20 minute video chat. No speech needed.</span></small>
+            <a class="m-about-link" href="#about"><span data-t="mAboutLink">About us: our story and photos</span><svg aria-hidden="true"><use href="#i-chev-r"/></svg></a>
           </div>
           <p class="cta-note"><svg aria-hidden="true"><use href="#i-check"/></svg><span data-t="ctaNote">Start with a free 20 minute video chat with a host about your goals. No speech needed.</span></p>
           <a class="try-game" href="/games/daily" data-track="try_game_hero"><svg aria-hidden="true"><use href="#i-play"/></svg><span data-t="tryGame">Not ready to talk yet? Try today's 1-minute challenge</span><span class="free-tag guest-only" data-t="freeTag">Free, no sign-up</span></a>
@@ -1326,7 +1337,7 @@
     </section>
 
     <!-- Community and hosts -->
-    <section class="bg-white tight" id="community">
+    <section class="bg-white tight" id="community"><span id="about" aria-hidden="true"></span>
       <div class="wrap">
         <a class="m-back" href="#top"><svg aria-hidden="true"><use href="#i-chev-l"/></svg><span data-t="navHome">Home</span></a>
         <span class="eyebrow" data-t="eyebrowCommunity">In the room</span>
@@ -1507,6 +1518,7 @@
           <h4 data-t="explore">Explore</h4>
           <div class="links">
             <a href="#top" data-t="navHome">Home</a>
+            <a href="#about" data-t="navAbout">About us</a>
             <a href="#why" data-t="mission">Why we do this</a>
             <a href="#sessions" data-t="navSessions">Sessions</a>
             <a href="#community" data-t="community">Community</a>
