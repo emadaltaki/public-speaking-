@@ -116,7 +116,7 @@
     gAuto: 'الإكمال التلقائي', gAutoTag: 'أكمل كل جملة بصوت عالٍ قبل أن ينتهي الوقت.',
     moreDetails: 'أضف ملاحظة', navFaq: 'الأسئلة الشائعة', navContact: 'تواصل معنا', navHome: 'الرئيسية',
     mHi: 'مرحبًا، نحن عماد وإلياس', mHosts: 'مضيفاك في speakUnshaken', mNote: 'مكالمة فيديو 20 دقيقة. لا حاجة لإلقاء خطاب.',
-    navAbout: 'من نحن', mAboutLink: 'من نحن: قصتنا وصورنا',
+    tabTraining: 'جلسات المدرب', tabAdmin: 'إدارة المدرب', navAbout: 'من نحن', mAboutLink: 'من نحن: قصتنا وصورنا',
     tabHome: 'الرئيسية', tabGames: 'الألعاب', tabCoach: 'المدرب الذكي', tabBook: 'احجز', tabMe: 'حسابي', mainNav: 'القائمة الرئيسية',
     langLong: 'English', langShort: 'EN', signIn: 'تسجيل الدخول', signOut: 'تسجيل الخروج', signedOut: 'تم تسجيل خروجك. نراك قريبًا!', account: 'حسابك',
     themeDark: 'المظهر الداكن', themeLight: 'المظهر الفاتح', openMenu: 'افتح القائمة', closeMenu: 'أغلق القائمة',
@@ -316,6 +316,11 @@
     document.documentElement.classList.toggle('signed-in', !!user);
     prefillBooking();
     $('signOutBtn').hidden = !user;
+    // The admin account gets its Coach admin link in the menu (app.js keeps
+    // the account's details under speakupfearless.me).
+    var me = null;
+    try { me = JSON.parse(store('speakupfearless.me') || 'null'); } catch (_) {}
+    $('adminLink').hidden = !(user && me && me.uid === user.uid && me.isAdmin);
     var tabMe = $('tabMe');
     tabMe.href = user ? '/account' : '/login?next=%2F';
     tabMe.querySelector('.tab-me-label').textContent = user ? t('tabMe') : t('signIn');

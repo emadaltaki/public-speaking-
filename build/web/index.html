@@ -952,6 +952,7 @@
       .mobile-menu.open { display: block; }
       .mobile-menu a:not(.btn), .mobile-menu button.item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 13px 8px; text-decoration: none; color: var(--ink); font-weight: 600; font-size: 17px; border: 0; background: none; border-bottom: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); cursor: pointer; text-align: start; }
       .mobile-menu .btn { width: 100%; margin-top: 14px; }
+      .mobile-menu a[hidden] { display: none !important; }
     }
     @media (max-width: 1023px) {
       :root { --header-h: 76px; }
@@ -1152,6 +1153,8 @@
     <a href="/games" data-t="navGames">Games</a>
     <a href="#faq" data-t="navFaq">FAQ</a>
     <a href="#book" data-t="navContact">Contact</a>
+    <a href="/training" data-t="tabTraining">Coach sessions</a>
+    <a href="/coach-admin" id="adminLink" data-t="tabAdmin" hidden>Coach admin</a>
     <button class="item" type="button" id="langBtn2"><svg class="i" aria-hidden="true"><use href="#i-lang"/></svg><span data-t="langLong">العربية</span></button>
     <button class="item" type="button" id="signOutBtn" hidden><svg class="i" aria-hidden="true"><use href="#i-logout"/></svg><span data-t="signOut">Sign out</span></button>
     <a class="btn btn-primary" href="#book" data-t="getStartedFree" data-cta="menu">Get started for free</a>
