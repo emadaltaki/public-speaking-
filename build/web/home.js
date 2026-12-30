@@ -39,7 +39,7 @@
   // ---------------------------------------------------------------- copy
   var EXTRA_EN = {
     langLong: 'العربية', langShort: 'ع', signIn: 'Sign in', signOut: 'Sign out', signedOut: "You're signed out. See you soon!", account: 'Your account',
-    themeDark: 'Dark theme', themeLight: 'Light theme', openMenu: 'Open menu', closeMenu: 'Close menu',
+    tabMe: 'Me', themeDark: 'Dark theme', themeLight: 'Light theme', openMenu: 'Open menu', closeMenu: 'Close menu',
     close: 'Close', prev: 'Previous photo', next: 'Next photo',
     morningFull: 'Morning (9am to 12pm)', afternoonFull: 'Afternoon (12 to 5pm)', eveningFull: 'Evening (5 to 9pm)',
     joinBody: 'Make a free account to start {game}. It only takes a moment, and you can play right away.',
@@ -115,6 +115,8 @@
     gPodcast: 'لعبة البودكاست', gPodcastTag: 'موضوع واحد وبعض الأصدقاء، والميكروفون يتنقّل بينكم.',
     gAuto: 'الإكمال التلقائي', gAutoTag: 'أكمل كل جملة بصوت عالٍ قبل أن ينتهي الوقت.',
     moreDetails: 'أضف ملاحظة', navFaq: 'الأسئلة الشائعة', navContact: 'تواصل معنا', navHome: 'الرئيسية',
+    mHi: 'مرحبًا، نحن عماد وإلياس', mHosts: 'مضيفاك في speakUnshaken', mNote: 'مكالمة فيديو 20 دقيقة. لا حاجة لإلقاء خطاب.',
+    tabHome: 'الرئيسية', tabGames: 'الألعاب', tabCoach: 'المدرب الذكي', tabBook: 'احجز', tabMe: 'حسابي', mainNav: 'القائمة الرئيسية',
     langLong: 'English', langShort: 'EN', signIn: 'تسجيل الدخول', signOut: 'تسجيل الخروج', signedOut: 'تم تسجيل خروجك. نراك قريبًا!', account: 'حسابك',
     themeDark: 'المظهر الداكن', themeLight: 'المظهر الفاتح', openMenu: 'افتح القائمة', closeMenu: 'أغلق القائمة',
     ccKicker: 'مجاني · مدرب الإلقاء بالذكاء الاصطناعي', ccTitle: 'جرّبه الآن: تحدث لدقيقة واحدة', ccSub: 'احصل على تقييم لسرعتك ووقفاتك وكلمات الحشو، مع نصائح لتحسينها',
@@ -313,6 +315,9 @@
     document.documentElement.classList.toggle('signed-in', !!user);
     prefillBooking();
     $('signOutBtn').hidden = !user;
+    var tabMe = $('tabMe');
+    tabMe.href = user ? '/account' : '/login?next=%2F';
+    tabMe.querySelector('.tab-me-label').textContent = user ? t('tabMe') : t('signIn');
     var link = $('acct');
     var label = link.querySelector('.acct-label');
     if (user) {
@@ -1010,6 +1015,38 @@
     new IntersectionObserver(function (es) { footIn = es[0].isIntersecting; update(); }).observe(document.querySelector('footer'));
     document.body.classList.add('has-sticky');
   }
+
+  // ---------------------------------------------------------------- phone tabs
+  // On phones the home page is just the intro. Opening a section (from the
+  // tab bar, the menu, a button or the footer) shows that section on its own,
+  // and Home brings the intro back.
+  var phone = window.matchMedia('(max-width: 699px)');
+  function route() {
+    var id = decodeURIComponent(location.hash.slice(1));
+    var el = id && document.getElementById(id);
+    var sec = el && el.closest('main > section');
+    if (sec && sec.id === 'top') sec = null;
+    document.body.classList.toggle('m-panel', !!sec);
+    all('main > section').forEach(function (s) { s.classList.toggle('m-on', s === sec); });
+    $('tabHome').toggleAttribute('aria-current', !sec);
+    $('tabBook').toggleAttribute('aria-current', !!sec && sec.id === 'book');
+    if ($('tabHome').hasAttribute('aria-current')) $('tabHome').setAttribute('aria-current', 'page');
+    if ($('tabBook').hasAttribute('aria-current')) $('tabBook').setAttribute('aria-current', 'page');
+    if (!phone.matches) return;
+    // Jump straight to the top of what just opened (or of the intro).
+    requestAnimationFrame(function () {
+      if (sec && el !== sec) el.scrollIntoView({ block: 'start', behavior: 'instant' });
+      else window.scrollTo({ top: 0, behavior: 'instant' });
+    });
+  }
+  window.addEventListener('hashchange', route);
+  // Tapping the tab or link you're already on still brings you to its top.
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (!a || !phone.matches || a.getAttribute('href') !== location.hash || !location.hash) return;
+    route();
+  });
+  route();
 
   applyLanguage();
 })();

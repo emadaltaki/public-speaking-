@@ -1040,6 +1040,43 @@
     }
     @media (max-width: 420px) { .brand span { font-size: 15.5px; } .brand { gap: 8px; } .brand svg { width: 26px; height: 26px; } }
     @media (max-width: 370px) { .brand span { font-size: 14.5px; } .hbtn { padding: 0 6px; } }
+    /* Phone home: a short intro, and the main places in a tab bar that is always there. */
+    .m-team, .m-ctas, .m-tabs, .m-back { display: none; }
+    @media (max-width: 699px) {
+      .hero .loc, .hero .how3, .hero .ctas, .hero .cta-note, .hero .try-game, .hero-photo { display: none; }
+      .hero { padding: calc(var(--header-h) + 22px) 0 40px; min-height: calc(100svh - 74px - env(safe-area-inset-bottom)); display: flex; align-items: center; }
+      .hero .wrap { width: 100%; }
+      .m-team { display: flex; align-items: center; gap: 14px; }
+      .m-faces { display: flex; flex: none; }
+      .m-faces img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 3px solid var(--surface); box-shadow: 0 8px 18px -10px rgba(43,33,24,.5); }
+      .m-faces img + img { margin-inline-start: -16px; }
+      .m-team b { display: block; font-family: var(--head); font-size: 17px; color: var(--ink); line-height: 1.25; }
+      .m-team small { display: block; color: var(--muted); font-size: 14px; margin-top: 2px; }
+      .hero h1 { margin: 22px 0 12px; }
+      .hero .lead { font-size: 16.5px; margin-bottom: 26px; }
+      .m-ctas { display: grid; gap: 10px; }
+      .m-ctas .btn { width: 100%; min-height: 54px; font-size: 17px; }
+      .m-ctas small { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--muted); font-size: 13.5px; margin-top: 2px; }
+      .m-ctas small svg { width: 15px; height: 15px; color: var(--ok); flex: none; }
+      /* Everything else waits behind the tabs and the menu: a section shows on its own when you open it. */
+      main > section:not(.hero), footer, .sticky-cta { display: none !important; }
+      body.m-panel main > section.hero { display: none; }
+      body.m-panel main > section.m-on:not([hidden]) { display: block !important; padding-top: calc(var(--header-h) + 24px); }
+      body.m-panel footer { display: block !important; }
+      body.m-panel .m-back { display: flex; width: max-content; align-items: center; gap: 6px; margin: 0 0 14px; padding: 0; border: 0; background: none; color: var(--primary); font: 700 15px var(--body); text-decoration: none; }
+      .m-back svg { width: 16px; height: 16px; }
+      :root[dir="rtl"] .m-back svg { transform: scaleX(-1); }
+      .site-header .hbtn.acct { display: none; }
+      .m-tabs { position: fixed; z-index: 45; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-around; padding: 6px 6px calc(env(safe-area-inset-bottom) + 6px);
+        background: var(--glass); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); border-top: 1px solid var(--border); box-shadow: 0 -8px 24px -18px rgba(43,33,24,.35); }
+      .m-tabs a { flex: 1; max-width: 96px; display: grid; justify-items: center; gap: 2px; padding: 4px 2px; border-radius: 14px; color: var(--muted); text-decoration: none; font-size: 11px; font-weight: 700; line-height: 1.2; -webkit-tap-highlight-color: transparent; }
+      .m-tabs .ti { display: grid; place-items: center; width: 52px; height: 30px; border-radius: 999px; transition: background .2s, transform .15s; }
+      .m-tabs svg { width: 22px; height: 22px; }
+      .m-tabs a[aria-current="page"] { color: var(--primary); }
+      .m-tabs a[aria-current="page"] .ti { background: var(--soft); }
+      .m-tabs a:active .ti { transform: scale(.9); }
+      body { padding-bottom: calc(env(safe-area-inset-bottom) + 74px); }
+    }
   </style>
 </head>
 <body>
@@ -1116,6 +1153,10 @@
       <div class="wrap">
         <div>
           <span class="loc"><span class="dot"><svg aria-hidden="true"><use href="#i-pin"/></svg></span><span data-t="heroLocation">Public speaking practice, online or around the GTA</span></span>
+          <div class="m-team">
+            <span class="m-faces"><img src="/assets/assets/images/emad_pic.jpg" alt="Emad" width="64" height="64"><img src="/assets/assets/images/Elias-image.jpeg" alt="Elias" width="64" height="64"></span>
+            <span><b data-t="mHi">Hi, we're Emad and Elias</b><small data-t="mHosts">Your hosts at speakUnshaken</small></span>
+          </div>
           <h1 data-t="heroHeadline">Get speaking. Let the nerves go.</h1>
           <p class="lead" data-t="heroSupport">We help people who get nervous speaking in front of others. Small friendly groups, fun speaking exercises, one small step at a time, until the anxiety fades.</p>
           <ul class="how3">
@@ -1131,6 +1172,12 @@
             </a>
             <a class="btn btn-ghost" href="#book" data-t="ctaBook" data-cta="hero">Book a free intro call</a>
           </div>
+          <div class="m-ctas">
+            <a class="btn btn-primary" href="#book" data-t="ctaBook" data-cta="m-hero">Book a free intro call</a>
+            <a class="btn btn-ghost guest-only" href="/login?next=%2F" data-t="signIn">Sign in</a>
+            <a class="btn btn-ghost member-only" href="/games" data-t="gamesCta">Play the games</a>
+            <small><svg aria-hidden="true"><use href="#i-check"/></svg><span data-t="mNote">20 minute video chat. No speech needed.</span></small>
+          </div>
           <p class="cta-note"><svg aria-hidden="true"><use href="#i-check"/></svg><span data-t="ctaNote">Start with a free 20 minute video chat with a host about your goals. No speech needed.</span></p>
           <a class="try-game" href="/games/daily" data-track="try_game_hero"><svg aria-hidden="true"><use href="#i-play"/></svg><span data-t="tryGame">Not ready to talk yet? Try today's 1-minute challenge</span><span class="free-tag guest-only" data-t="freeTag">Free, no sign-up</span></a>
         </div>
@@ -1145,6 +1192,7 @@
     <section class="coach-band" id="coach">
       <div class="wrap coach-grid">
         <div class="coach-copy">
+          <a class="m-back" href="#top"><svg aria-hidden="true"><use href="#i-chev-l"/></svg><span data-t="navHome">Home</span></a>
           <span class="coach-new"><span class="live" aria-hidden="true"></span><span data-t="coachNew">New · Free AI Speech Coach</span></span>
           <h2 class="coach-title"><span data-t="coachTitleA">Talk for</span> <mark data-t="coachTitleHl">one minute.</mark> <span data-t="coachTitleB">Get a coach's report in seconds.</span></h2>
           <p class="coach-lead" data-t="coachLead">Record yourself on any topic, right in your browser. Our AI coach listens and shows you exactly what to work on next.</p>
@@ -1190,6 +1238,7 @@
     <!-- You're not alone -->
     <section class="bg-white tight" id="why">
       <div class="wrap">
+        <a class="m-back" href="#top"><svg aria-hidden="true"><use href="#i-chev-l"/></svg><span data-t="navHome">Home</span></a>
         <span class="eyebrow" data-t="eyebrowWhy">You're not alone</span>
         <h2 class="s-title" data-t="anxietyHeadline">Speaking makes you nervous? Most of us feel the same.</h2>
         <ul class="feelings">
@@ -1206,6 +1255,7 @@
     <!-- What we practice -->
     <section class="bg-alt tight" id="sessions">
       <div class="wrap">
+        <a class="m-back" href="#top"><svg aria-hidden="true"><use href="#i-chev-l"/></svg><span data-t="navHome">Home</span></a>
         <span class="eyebrow" data-t="eyebrowSessions">What we practice</span>
         <h2 class="s-title" data-t="sessionsHeadline">What we work on together</h2>
         <p class="s-intro" data-t="sessionsIntro">A relaxed, regular place to practice. It's a community, not therapy.</p>
@@ -1223,6 +1273,7 @@
     <!-- Games -->
     <section class="games-band" id="games">
       <div class="wrap">
+        <a class="m-back" href="#top"><svg aria-hidden="true"><use href="#i-chev-l"/></svg><span data-t="navHome">Home</span></a>
         <div class="games-head">
           <div>
             <span class="eyebrow" data-t="gamesEyebrow">Free speaking games</span>
@@ -1277,6 +1328,7 @@
     <!-- Community and hosts -->
     <section class="bg-white tight" id="community">
       <div class="wrap">
+        <a class="m-back" href="#top"><svg aria-hidden="true"><use href="#i-chev-l"/></svg><span data-t="navHome">Home</span></a>
         <span class="eyebrow" data-t="eyebrowCommunity">In the room</span>
         <h2 class="s-title" data-t="galleryHeadline">Our community</h2>
         <p class="s-intro" data-t="galleryIntro">Real people at our real sessions.</p>
@@ -1307,6 +1359,7 @@
     <!-- Pricing -->
     <section class="bg-alt tight" id="pricing" hidden>
       <div class="wrap">
+        <a class="m-back" href="#top"><svg aria-hidden="true"><use href="#i-chev-l"/></svg><span data-t="navHome">Home</span></a>
         <span class="eyebrow" data-t="eyebrowPricing">Pricing</span>
         <h2 class="s-title" data-t="pricingHeadline">Simple, honest pricing</h2>
         <p class="s-intro" data-t="pricingSupport">Start with a free intro call to talk about your goals, then join practice sessions only if it feels right.</p>
@@ -1344,6 +1397,7 @@
     <!-- FAQ -->
     <section class="bg-white tight" id="faq">
       <div class="wrap">
+        <a class="m-back" href="#top"><svg aria-hidden="true"><use href="#i-chev-l"/></svg><span data-t="navHome">Home</span></a>
         <span class="eyebrow" data-t="eyebrowFaq">Good to know</span>
         <h2 class="s-title" data-t="faqHeadline">Questions people ask</h2>
         <div class="faq">
@@ -1358,6 +1412,7 @@
     <!-- Booking -->
     <section class="bg-alt" id="book">
       <div class="wrap">
+        <a class="m-back" href="#top"><svg aria-hidden="true"><use href="#i-chev-l"/></svg><span data-t="navHome">Home</span></a>
         <span class="eyebrow" data-t="eyebrowContact">Get in touch</span>
         <h2 class="s-title" data-t="bookHeadline">Book your free intro call</h2>
         <p class="s-intro" data-t="bookIntro">A free 20 minute video chat about your speaking goals. Pick a time that works for you and we'll get back to you to confirm.</p>
@@ -1470,6 +1525,14 @@
       <div class="copy" data-t="copyright">© 2026 speakUnshaken. All rights reserved.</div>
     </div>
   </footer>
+
+  <nav class="m-tabs" id="mTabs" aria-label="Main menu" data-t-aria="mainNav">
+    <a href="#top" id="tabHome" aria-current="page"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></span><span data-t="tabHome">Home</span></a>
+    <a href="/games"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2.2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2.2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2.2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2.2"/></svg></span><span data-t="tabGames">Games</span></a>
+    <a href="/games/speech-coach"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="6" height="10" rx="3"/><path d="M2.5 9.5a5.5 5.5 0 0 0 11 0M8 15v3.5"/><path d="M15 14l2 2 4.5-4.5"/><path d="M16.5 5.5h4M16.5 9h3"/></svg></span><span data-t="tabCoach">AI Coach</span></a>
+    <a href="#book" id="tabBook"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><span data-t="tabBook">Book</span></a>
+    <a href="/login?next=%2F" id="tabMe"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3.2"/><path d="M6.2 18.4c1.4-1.9 3.4-2.9 5.8-2.9s4.4 1 5.8 2.9"/></svg></span><span class="tab-me-label" data-t="signIn">Sign in</span></a>
+  </nav>
 
   <div class="sticky-cta" id="stickyCta">
     <span class="txt"><b data-t="stickyTitle">Free intro call</b><small data-t="stickySub">20 min chat about your goals</small></span>
