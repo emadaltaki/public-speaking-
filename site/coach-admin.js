@@ -52,9 +52,11 @@
     var sess = session();
     var reqs = data.requests || [];
     var q = (S.store('speakupfearless.coachSearch') || '').toLowerCase();
-    var list = (data.trainees || []).filter(function (t) { return !q || (name(t) + ' ' + (t.email || '')).toLowerCase().indexOf(q) >= 0; });
+    var all = data.trainees || [];
+    var hay = function (t) { return (name(t) + ' ' + (t.email || '')).toLowerCase(); };
+    var list = all;
     main.innerHTML =
-      '<div><span class="eyebrow">Coach</span><h1 class="page-title">Training with a coach</h1>' +
+      '<div><span class="eyebrow">Coach admin <span class="admin-chip">ADMIN</span></span><h1 class="page-title">Training with a coach</h1>' +
       '<p class="lead">Record each attendee, review the AI\'s voice feedback, then share it with them.</p></div>' +
       (data.storageReady ? '' : '<div class="tc-warn"><b>Video storage isn\'t set up yet.</b> You can add sessions and attendees, but recording stays off until the storage settings are added on the server.</div>') +
       '<div class="card"><div class="tc-h"><h2>Session</h2></div>' +
@@ -71,13 +73,13 @@
         }).join('') + '</ul></div>' : '') +
       '<div class="card"><div class="tc-h"><h2>Attendees</h2><span class="chip muted">' + (data.trainees || []).length + '</span></div>' +
       '<input class="tc-in tc-search" id="search" placeholder="Search by name or email" value="' + esc(q) + '">' +
-      (list.length ? '<ul class="tc-list">' + list.map(function (t) {
+      (all.length ? '<ul class="tc-list" id="tList">' + list.map(function (t) {
         var up = (uploads[t.id] || []).filter(function (u) { return u.state === 'up'; }).length;
         var sub = t.linked ? (t.email || 'Account linked') : 'No account yet';
         var w = windowText(t.window);
-        return '<li><a class="tc-item" href="#t=' + t.id + '"><span class="k">' + ICON.user + '</span><span class="t"><b>' + esc(name(t)) + '</b><small>' + esc(w || sub) + '</small></span>' +
+        return '<li data-q="' + esc(hay(t)) + '"' + (q && hay(t).indexOf(q) < 0 ? ' hidden' : '') + '><a class="tc-item" href="#t=' + t.id + '"><span class="k">' + ICON.user + '</span><span class="t"><b>' + esc(name(t)) + '</b><small>' + esc(w || sub) + '</small></span>' +
           (up ? '<span class="chip muted">Uploading</span>' : t.toReview ? '<span class="chip wait">' + t.toReview + ' to review</span>' : t.recordings ? '<span class="chip muted">' + t.recordings + '</span>' : '') + '</a></li>';
-      }).join('') + '</ul>' : '<p class="tc-empty">' + (q ? 'Nobody matches that search.' : 'Add the first attendee below.') + '</p>') + '</div>' +
+      }).join('') + '</ul><p class="tc-empty" id="noMatch" hidden>Nobody matches that search.</p>' : '<p class="tc-empty">Add the first attendee below.</p>') + '</div>' +
       '<div class="card"><h2 style="font-size:19px">Add an attendee</h2>' +
       '<div class="tc-two"><label class="tc-field"><span>First name</span><input class="tc-in" id="fn" autocomplete="off"></label>' +
       '<label class="tc-field"><span>Last name</span><input class="tc-in" id="ln" autocomplete="off"></label></div>' +
@@ -99,14 +101,21 @@
       });
     });
     var search = document.getElementById('search');
-    search.addEventListener('input', function () {
-      S.store('speakupfearless.coachSearch', search.value || null);
-      var pos = search.selectionStart;
-      homeView();
-      var s2 = document.getElementById('search');
-      s2.focus();
-      s2.setSelectionRange(pos, pos);
-    });
+    // Filter the list in place, so typing never redraws the page.
+    var filter = function () {
+      var v = search.value.trim().toLowerCase(), shown = 0;
+      S.store('speakupfearless.coachSearch', v || null);
+      main.querySelectorAll('#tList > li').forEach(function (li) {
+        var ok = !v || li.getAttribute('data-q').indexOf(v) >= 0;
+        li.hidden = !ok;
+        if (ok) shown++;
+      });
+      var nm = document.getElementById('noMatch');
+      if (nm) nm.hidden = shown > 0 || !v;
+    };
+    search.addEventListener('input', filter);
+    search.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+    filter();
     document.getElementById('addT').addEventListener('click', function () {
       var fn = document.getElementById('fn').value.trim(), ln = document.getElementById('ln').value.trim();
       if (!fn) { S.toast('Type a first name.'); return; }

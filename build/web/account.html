@@ -171,6 +171,7 @@
         '<div style="min-width:0"><h1>' + esc(S.t('hello', { n: u.shortName })) + '</h1><div class="mail">' + esc(u.email) + '</div>' +
         '<button class="rm" type="button" id="remove" hidden>' + esc(S.t('remove')) + '</button></div></section>' +
         notice() +
+        '<div id="adminTools"></div>' +
         '<div id="history"></div>' +
         '<div id="training"></div>' +
         '<div id="speech"></div>' +
@@ -185,10 +186,13 @@
         var el = document.getElementById('training');
         if (!el || !m) return;
         var lockIc = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 ' + (m.coachLinked ? '7.8-1.3' : '8 0v3') + '"/></svg>';
+        var mail = document.querySelector('.banner .mail');
+        if (mail && m.isAdmin && !mail.querySelector('.admin-chip')) mail.insertAdjacentHTML('beforeend', '<span class="admin-chip">ADMIN</span>');
         el.innerHTML = '<a class="card book" href="/training" style="text-decoration:none"><span class="ic">' + lockIc + '</span><span class="t"><b>Training with a coach</b><small>' +
           (m.coachLinked ? 'Your talks from our sessions, with feedback from your coach.' : 'Unlocks when you come to one of our in-person sessions.') + '</small></span>' +
-          '<span class="btn btn-' + (m.coachLinked ? 'primary' : 'ghost') + '">' + (m.coachLinked ? 'Open' : 'See how') + '</span></a>' +
-          (m.isAdmin ? '<a class="card book" href="/coach-admin" style="text-decoration:none;margin-top:16px"><span class="ic">' + CAL + '</span><span class="t"><b>Coach admin</b><small>Record attendees, review the AI feedback and share it.</small></span><span class="btn btn-primary">Open</span></a>' : '');
+          '<span class="btn btn-' + (m.coachLinked ? 'primary' : 'ghost') + '">' + (m.coachLinked ? 'Open' : 'See how') + '</span></a>';
+        var at = document.getElementById('adminTools');
+        if (at) at.innerHTML = m.isAdmin ? '<a class="card book" href="/coach-admin" style="text-decoration:none"><span class="ic">' + CAL + '</span><span class="t"><b>Coach admin <span class="admin-chip">ADMIN</span></b><small>Record attendees, review and share AI feedback, send invites.</small></span><span class="btn btn-primary">Open</span></a>' : '';
       }
       trainingCard(S.meCache());
       S.me().then(trainingCard);

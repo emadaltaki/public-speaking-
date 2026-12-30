@@ -498,6 +498,8 @@
     // Where am I: one of games, coach, today, me (or nothing).
     var at = here === '/training' ? 'training' : here === '/coach-admin' ? 'admin' : here === '/account' ? 'me' : /^\/games\/speech-coach/.test(here) ? 'coach' : /^\/games\/daily/.test(here) ? 'today' : /^\/games/.test(here) ? 'games' : '';
     var cur = function (k) { return at === k ? ' aria-current="page"' : ''; };
+    // Admin: a small badge on the account picture, on every page.
+    document.documentElement.classList.toggle('is-admin', !!(u && m && m.isAdmin && m.uid === u.uid));
     h.innerHTML = '<div class="bar"><a class="brand" href="/" aria-label="speakUnshaken">' + LOGO + '<span dir="ltr">speakUnshaken</span></a>' +
       '<nav class="hnav" aria-label="' + esc(t('mainNav')) + '"><a href="/games"' + cur('games') + '>' + esc(t('tabGames')) + '</a>' +
       '<a href="/games/speech-coach"' + cur('coach') + '>' + esc(t('tabCoach')) + '</a>' +
