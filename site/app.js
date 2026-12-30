@@ -31,11 +31,16 @@
   }
 
   // ------------------------------------------------------------ language
-  var lang = store('speakupfearless.language') === 'ar' ? 'ar' : 'en';
+  // Arabic is hidden for now except on the admin account (the backend says
+  // who that is in /v1/me; syncMe keeps this flag in step).
+  var AR_OK = store('speakupfearless.arabic') === '1';
+  // Coach-session pages are English only (window.SUF_ENGLISH_ONLY).
+  var lang = AR_OK && !window.SUF_ENGLISH_ONLY && store('speakupfearless.language') === 'ar' ? 'ar' : 'en';
   root.lang = lang === 'ar' ? 'ar' : 'en-CA';
   root.dir = lang === 'ar' ? 'rtl' : 'ltr';
   var STRINGS = {
     en: {
+      tabTraining: 'Coach sessions', tabAdmin: 'Coach admin',
       tabHome: 'Home', tabGames: 'Games', tabCoach: 'AI Coach', tabToday: 'Today', tabMe: 'Me', mainNav: 'Main menu',
       home: 'Back to the site', signIn: 'Sign in', account: 'Your account', light: 'Light theme', dark: 'Dark theme', langName: 'العربية', langShort: 'ع',
       howTo: 'How to play', next: 'Next', back: 'Back', letsPlay: "Let's play!", close: 'Close', stepOf: 'Step {n} of {t}', play: 'Play',
@@ -61,6 +66,7 @@
       savedToast1: 'Welcome! Your guest round is now saved to your account.', savedToastN: 'Welcome! Your {n} guest rounds are now saved to your account.', savedToast2: 'Welcome! Your 2 guest rounds are now saved to your account.'
     },
     ar: {
+      tabTraining: 'جلسات المدرب', tabAdmin: 'إدارة المدرب',
       tabHome: 'الرئيسية', tabGames: 'الألعاب', tabCoach: 'المدرب الذكي', tabToday: 'اليوم', tabMe: 'حسابي', mainNav: 'القائمة الرئيسية',
       home: 'العودة إلى الموقع', signIn: 'تسجيل الدخول', account: 'حسابك', light: 'المظهر الفاتح', dark: 'المظهر الداكن', langName: 'English', langShort: 'EN',
       howTo: 'طريقة اللعب', next: 'التالي', back: 'رجوع', letsPlay: 'هيا نلعب!', close: 'إغلاق', stepOf: 'الخطوة {n} من {t}', play: 'العب',
@@ -130,6 +136,8 @@
   }
   function signOut() {
     store(AUTH_KEY, null);
+    store('speakupfearless.arabic', null);
+    store('speakupfearless.me', null);
     try { sessionStorage.setItem('speakupfearless.signedOut', '1'); } catch (_) {}
     location.href = '/';
   }
@@ -485,17 +493,20 @@
       document.body.insertBefore(h, document.body.firstChild);
     }
     var u = user();
+    var m = meCache();
     var here = location.pathname.replace(/\/$/, '');
     // Where am I: one of games, coach, today, me (or nothing).
-    var at = here === '/account' ? 'me' : /^\/games\/speech-coach/.test(here) ? 'coach' : /^\/games\/daily/.test(here) ? 'today' : /^\/games/.test(here) ? 'games' : '';
+    var at = here === '/training' ? 'training' : here === '/coach-admin' ? 'admin' : here === '/account' ? 'me' : /^\/games\/speech-coach/.test(here) ? 'coach' : /^\/games\/daily/.test(here) ? 'today' : /^\/games/.test(here) ? 'games' : '';
     var cur = function (k) { return at === k ? ' aria-current="page"' : ''; };
     h.innerHTML = '<div class="bar"><a class="brand" href="/" aria-label="speakUnshaken">' + LOGO + '<span dir="ltr">speakUnshaken</span></a>' +
       '<nav class="hnav" aria-label="' + esc(t('mainNav')) + '"><a href="/games"' + cur('games') + '>' + esc(t('tabGames')) + '</a>' +
       '<a href="/games/speech-coach"' + cur('coach') + '>' + esc(t('tabCoach')) + '</a>' +
-      '<a href="/games/daily"' + cur('today') + '>' + esc(t('dailyName')) + '</a></nav>' +
+      '<a href="/games/daily"' + cur('today') + '>' + esc(t('dailyName')) + '</a>' +
+      '<a href="/training"' + cur('training') + '>' + esc(t('tabTraining')) + (m && m.coachLinked ? '' : '<span class="nav-lock" aria-hidden="true">' + LOCK + '</span>') + '</a>' +
+      (m && m.isAdmin ? '<a href="/coach-admin"' + cur('admin') + '>' + esc(t('tabAdmin')) + '</a>' : '') + '</nav>' +
       (u ? '<a class="hbtn acct" href="/account" aria-label="' + esc(t('account')) + '"' + (here === '/account' ? ' aria-current="page"' : '') + '><span class="av"></span></a>'
          : '<a class="hbtn acct" href="/login?next=' + encodeURIComponent(location.pathname) + '">' + SVG.user + '<span class="label">' + esc(t('signIn')) + '</span></a>') +
-      '<button class="hbtn lang" type="button" aria-label="' + esc(t('langName')) + '">' + SVG.lang + '<span>' + esc(t('langShort')) + '</span></button>' +
+      (AR_OK && !window.SUF_ENGLISH_ONLY ? '<button class="hbtn lang" type="button" aria-label="' + esc(t('langName')) + '">' + SVG.lang + '<span>' + esc(t('langShort')) + '</span></button>' : '') +
       '<button class="hbtn theme" type="button" aria-label="' + esc(isDark() ? t('light') : t('dark')) + '">' + (isDark() ? SVG.sun : SVG.moon) + '</button>' +
       '<a class="hbtn hhome" href="/" aria-label="' + esc(t('home')) + '" title="' + esc(t('home')) + '">' + SVG.home + '</a></div>';
     // Phones: the main places sit in a tab bar under the thumb.
@@ -510,7 +521,7 @@
     document.body.classList.add('has-tabbar');
     document.querySelectorAll('.app-header .av, .tabbar .av').forEach(function (av) { avatarStyle(av, u, cachedAvatar()); });
     h.querySelector('.theme').addEventListener('click', toggleTheme);
-    h.querySelector('.lang').addEventListener('click', function () { setLang(lang === 'ar' ? 'en' : 'ar'); });
+    if (h.querySelector('.lang')) h.querySelector('.lang').addEventListener('click', function () { setLang(lang === 'ar' ? 'en' : 'ar'); });
     // Tapping the page you're already on does nothing.
     var acct = h.querySelector('.acct');
     if (here === '/account' && u) acct.addEventListener('click', function (e) { e.preventDefault(); });
@@ -657,6 +668,46 @@
 
   adoptGuest();
 
+  // ------------------------------------------------------------ who am I
+  // The backend says whether this is the admin account (Arabic and the coach
+  // pages) and whether Training with a coach is unlocked. Kept for 10 minutes.
+  var ME_KEY = 'speakupfearless.me';
+  function meCache() {
+    var u = user();
+    try { var m = JSON.parse(store(ME_KEY) || 'null'); return m && u && m.uid === u.uid ? m : null; } catch (_) { return null; }
+  }
+  var mePromise = null;
+  function me(fresh) {
+    var u = user();
+    if (!u) return Promise.resolve(null);
+    var c = meCache();
+    if (!fresh && c && Date.now() - c.at < 600000) return Promise.resolve(c);
+    if (mePromise && !fresh) return mePromise;
+    mePromise = api('/v1/me').then(function (r) {
+      mePromise = null;
+      if (!r || r.status !== 200) return c;
+      var m = { uid: u.uid, isAdmin: !!r.body.isAdmin, coachLinked: !!r.body.coachLinked, at: Date.now() };
+      store(ME_KEY, JSON.stringify(m));
+      var wasOk = AR_OK;
+      store('speakupfearless.arabic', m.isAdmin ? '1' : null);
+      if (wasOk !== m.isAdmin) {
+        AR_OK = m.isAdmin;
+        // Someone else signed in on this device while Arabic was showing.
+        if (!AR_OK && lang === 'ar') { location.reload(); return m; }
+        if (document.readyState !== 'loading') renderHeader();
+      }
+      if ('avatar' in r.body) setAvatar(r.body.avatar || null);
+      if (!c || c.isAdmin !== m.isAdmin || c.coachLinked !== m.coachLinked) { if (document.readyState !== 'loading') renderHeader(); }
+      meListeners.forEach(function (f) { f(m); });
+      return m;
+    });
+    return mePromise;
+  }
+  var meListeners = [];
+  function onMe(f) { meListeners.push(f); }
+  if (user()) me();
+  else if (AR_OK) { store('speakupfearless.arabic', null); AR_OK = false; }
+
   window.SUF = {
     gate: gate, freeTry: freeTry, guestId: guestId, guestBar: guestBar, signUpHref: signUpHref, locked: locked, lockedList: lockedList, pitch: pitch, LOCK: LOCK,
     lang: lang, t: t, addStrings: addStrings, esc: esc, store: store,
@@ -664,7 +715,8 @@
     cachedAvatar: cachedAvatar, refreshAvatar: refreshAvatar, saveAvatar: saveAvatar, onAvatar: onAvatar, avatarStyle: avatarStyle, pickPhoto: pickPhoto,
     setLang: setLang, checkVerified: checkVerified, recordRound: recordRound, history: history,
     loadGames: loadGames, ORDER: ORDER, ICONS: ICONS, howToPlay: howToPlay, howToPlayFirstTime: howToPlayFirstTime,
-    renderHeader: renderHeader, toast: toast, localHistory: localHistory
+    renderHeader: renderHeader, toast: toast, localHistory: localHistory,
+    me: me, meCache: meCache, onMe: onMe, arabicOk: function () { return AR_OK; }, API: API, IS_DEV: IS_DEV
   };
   document.addEventListener('DOMContentLoaded', renderHeader);
 })();
