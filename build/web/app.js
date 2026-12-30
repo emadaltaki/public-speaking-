@@ -705,7 +705,7 @@
   }
   var meListeners = [];
   function onMe(f) { meListeners.push(f); }
-  if (user()) me();
+  if (user()) me(true); // refresh once per page, so a new coach link or admin change shows at once
   else if (AR_OK) { store('speakupfearless.arabic', null); AR_OK = false; }
 
   window.SUF = {
