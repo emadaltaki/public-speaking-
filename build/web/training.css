@@ -202,3 +202,7 @@
 .tc-talk .in { padding: 0 20px 20px; }
 .tc-group { font-size: 20px; margin: 26px 0 0; }
 @media (max-width: 520px) { .tc-talk > summary { flex-wrap: wrap; padding: 14px 16px; } .tc-talk > summary .t { flex: 1 1 calc(100% - 90px); } .tc-talk > summary .chip { order: 5; margin-left: 54px; } .tc-talk .in { padding: 0 16px 16px; } }
+main.wrap.still > * { animation: none; }
+.tc-found { max-height: 380px; overflow: auto; }
+.tc-found:not(:empty) { margin-top: 6px; }
+.tc-found .tc-item { flex-wrap: nowrap; }

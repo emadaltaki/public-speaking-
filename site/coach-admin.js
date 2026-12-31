@@ -48,14 +48,75 @@
   }
 
   // ------------------------------------------------------------ home
+  function attendeeRows() {
+    var all = data.trainees || [];
+    return all.length ? '<ul class="tc-list" id="tList">' + all.map(function (t) {
+      var up = (uploads[t.id] || []).filter(function (u) { return u.state === 'up'; }).length;
+      var sub = t.linked ? (t.email || 'Account linked') : 'No account yet';
+      return '<li data-q="' + esc((name(t) + ' ' + (t.email || '')).toLowerCase()) + '"><a class="tc-item" href="#t=' + t.id + '"><span class="k">' + ICON.user + '</span><span class="t"><b>' + esc(name(t)) + '</b><small>' + esc(windowText(t.window) || sub) + '</small></span>' +
+        (up ? '<span class="chip muted">Uploading</span>' : t.toReview ? '<span class="chip wait">' + t.toReview + ' to review</span>' : t.recordings ? '<span class="chip muted">' + t.recordings + ' talk' + (t.recordings === 1 ? '' : 's') + '</span>' : '') + '</a></li>';
+    }).join('') + '</ul><p class="tc-empty" id="noMatch" hidden>Nobody matches that search.</p>' : '<p class="tc-empty">Add the first attendee below.</p>';
+  }
+
+  // Find anyone with an account and add them, without leaving the page. What
+  // was already found narrows down at once while the server looks for more.
+  var found = {}; // query -> accounts, for this visit
+  function bindUserSearch(onAdded) {
+    var input = document.getElementById('uSearch'), box = document.getElementById('uList');
+    var timer = null, latest = '';
+    var matches = function (u, q) {
+      var hay = (u.name + ' ' + u.email).toLowerCase();
+      return q.split(' ').every(function (w) { return hay.indexOf(w) >= 0; });
+    };
+    var show = function (list, q, more) {
+      box.innerHTML = list.length ? '<ul class="tc-list">' + list.map(function (u) {
+        return '<li><div class="tc-item" style="cursor:default"><span class="k">' + ICON.user + '</span><span class="t"><b>' + esc(u.name || u.email.split('@')[0]) + '</b><small>' + esc(u.email) + '</small></span>' +
+          (u.traineeId ? '<a class="btn btn-ghost btn-sm" href="#t=' + u.traineeId + '">Open</a>' : '<button class="btn btn-primary btn-sm" type="button" data-uid="' + esc(u.uid) + '">Add</button>') + '</div></li>';
+      }).join('') + '</ul>' + (list.length >= 20 ? '<p class="cr-msg">Showing the first 20. Type more to narrow it down.</p>' : '')
+        : '<p class="tc-empty">' + (more ? 'Searching...' : q ? 'No account matches that. You can add them by name below.' : 'Nobody has signed up yet.') + '</p>';
+    };
+    var run = function () {
+      var q = input.value.trim().toLowerCase().replace(/\s+/g, ' ');
+      latest = q;
+      clearTimeout(timer);
+      if (found[q]) return show(found[q], q);
+      // The nearest shorter search already answered, narrowed down.
+      var near = null;
+      for (var n = q.length - 1; n >= 0 && !near; n--) near = found[q.slice(0, n).trim()];
+      show((near || []).filter(function (u) { return matches(u, q); }), q, true);
+      timer = setTimeout(function () {
+        S.api('/v1/admin/coach/users?q=' + encodeURIComponent(q)).then(function (r) {
+          if (r && r.status === 200) found[q] = r.body.users;
+          if (latest !== q || !box.isConnected) return;
+          if (found[q]) show(found[q], q);
+          else box.innerHTML = '<p class="tc-empty">Couldn\'t search. Check the connection and try again.</p>';
+        });
+      }, q ? 150 : 0);
+    };
+    input.addEventListener('input', run);
+    input.addEventListener('focus', function () { if (!box.innerHTML) run(); });
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-uid]');
+      if (!b || b.disabled) return;
+      b.disabled = true;
+      S.api('/v1/admin/coach/trainees', { method: 'POST', body: { uid: b.dataset.uid } }).then(function (r) {
+        if (!r || r.status !== 201) { b.disabled = false; return fail(r); }
+        var t = r.body;
+        Object.keys(found).forEach(function (k) { found[k].forEach(function (u) { if (u.uid === b.dataset.uid) u.traineeId = t.id; }); });
+        if (!trainee(t.id)) data.trainees.push(t);
+        data.trainees.sort(function (a, c) { return name(a).toLowerCase() < name(c).toLowerCase() ? -1 : 1; });
+        b.outerHTML = '<a class="btn btn-ghost btn-sm" href="#t=' + t.id + '">Open</a>';
+        S.toast(name(t) + ' is added.');
+        onAdded();
+      });
+    });
+  }
+
   function homeView() {
     var sess = session();
     var mine = (S.user().email || '').toLowerCase(); // not the coach's own account
     var reqs = (data.requests || []).filter(function (r) { return (r.email || '').toLowerCase() !== mine; });
     var q = (S.store('speakupfearless.coachSearch') || '').toLowerCase();
-    var all = data.trainees || [];
-    var hay = function (t) { return (name(t) + ' ' + (t.email || '')).toLowerCase(); };
-    var list = all;
     main.innerHTML =
       '<div><span class="eyebrow">Coach admin <span class="admin-chip">ADMIN</span></span><h1 class="page-title">Training with a coach</h1>' +
       '<p class="lead">Record each attendee, review the AI\'s voice feedback, then share it with them.</p></div>' +
@@ -72,20 +133,17 @@
           return '<li><div class="tc-item" style="cursor:default"><span class="k">' + ICON.user + '</span><span class="t"><b>' + esc(r.name || r.email) + '</b><small>' + esc(r.email) + '</small></span>' +
             '<button class="btn btn-primary btn-sm" type="button" data-open-email="' + esc(r.email) + '">Open 1 hour</button></div></li>';
         }).join('') + '</ul></div>' : '') +
-      '<div class="card"><div class="tc-h"><h2>Attendees</h2><span class="chip muted">' + (data.trainees || []).length + '</span></div>' +
+      '<div class="card"><div class="tc-h"><h2>Attendees</h2><span class="chip muted" id="tCount">' + (data.trainees || []).length + '</span></div>' +
       '<input class="tc-in tc-search" id="search" placeholder="Search by name or email" value="' + esc(q) + '">' +
-      (all.length ? '<ul class="tc-list" id="tList">' + list.map(function (t) {
-        var up = (uploads[t.id] || []).filter(function (u) { return u.state === 'up'; }).length;
-        var sub = t.linked ? (t.email || 'Account linked') : 'No account yet';
-        var w = windowText(t.window);
-        return '<li data-q="' + esc(hay(t)) + '"' + (q && hay(t).indexOf(q) < 0 ? ' hidden' : '') + '><a class="tc-item" href="#t=' + t.id + '"><span class="k">' + ICON.user + '</span><span class="t"><b>' + esc(name(t)) + '</b><small>' + esc(w || sub) + '</small></span>' +
-          (up ? '<span class="chip muted">Uploading</span>' : t.toReview ? '<span class="chip wait">' + t.toReview + ' to review</span>' : t.recordings ? '<span class="chip muted">' + t.recordings + '</span>' : '') + '</a></li>';
-      }).join('') + '</ul><p class="tc-empty" id="noMatch" hidden>Nobody matches that search.</p>' : '<p class="tc-empty">Add the first attendee below.</p>') + '</div>' +
-      '<div class="card"><h2 style="font-size:19px">Add an attendee</h2>' +
+      '<div id="tWrap">' + attendeeRows() + '</div></div>' +
+      '<div class="card"><h2 class="tc-title">Add an attendee</h2>' +
+      '<input class="tc-in" id="uSearch" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search everyone with an account: name or email" aria-label="Search everyone with an account" aria-controls="uList">' +
+      '<div id="uList" class="tc-found" aria-live="polite"></div>' +
+      '<details id="byName" style="margin-top:12px"><summary class="link">No account? Add them by name</summary>' +
       '<div class="tc-two"><label class="tc-field"><span>First name</span><input class="tc-in" id="fn" autocomplete="off"></label>' +
       '<label class="tc-field"><span>Last name</span><input class="tc-in" id="ln" autocomplete="off"></label></div>' +
       '<label class="tc-check"><input type="checkbox" id="consent"> Agreed to be recorded</label>' +
-      '<button class="btn btn-primary" style="margin-top:14px" type="button" id="addT">Add attendee</button></div>' +
+      '<button class="btn btn-primary" style="margin-top:14px" type="button" id="addT">Add attendee</button></details></div>' +
       '<div class="card"><h2 style="font-size:19px">Let someone record on their own phone</h2>' +
       '<p class="tc-empty">They need an account. Type the email they sign in with, and recording opens for them for 1 hour (3 recordings). It also unlocks their section.</p>' +
       '<div class="tc-copy"><input class="tc-in" id="winEmail" type="email" placeholder="their@email.com"><button class="btn btn-primary btn-sm" type="button" id="winOpen">Open 1 hour</button></div></div>';
@@ -117,6 +175,11 @@
     search.addEventListener('input', filter);
     search.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
     filter();
+    bindUserSearch(function () {
+      document.getElementById('tWrap').innerHTML = attendeeRows();
+      document.getElementById('tCount').textContent = data.trainees.length;
+      filter();
+    });
     document.getElementById('addT').addEventListener('click', function () {
       var fn = document.getElementById('fn').value.trim(), ln = document.getElementById('ln').value.trim();
       if (!fn) { S.toast('Type a first name.'); return; }
@@ -213,6 +276,7 @@
       if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to delete ' + t.firstName + ' and all their talks'; return; }
       S.api('/v1/admin/coach/trainees/' + t.id, { method: 'DELETE' }).then(function (r) {
         if (!r || r.status !== 200) return fail(r);
+        found = {};
         S.toast('Deleted.');
         location.hash = '';
         load();
@@ -266,6 +330,7 @@
       if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to unlink ' + (t.email || 'this account'); return; }
       S.api('/v1/admin/coach/trainees/' + t.id + '/unlink', { method: 'POST' }).then(function (r) {
         if (!r || r.status !== 200) return fail(r);
+        found = {};
         t.linked = false; t.email = ''; t.window = null;
         renderAccount(t);
       });
@@ -537,6 +602,8 @@
       }
       data = r.body;
       render();
+      // Only the first view eases in: later changes just appear.
+      setTimeout(function () { main.classList.add('still'); }, 700);
     });
   }
   window.addEventListener('hashchange', function () { if (data) render(); });
