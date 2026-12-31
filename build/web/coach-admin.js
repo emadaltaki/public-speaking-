@@ -112,12 +112,45 @@
     Object.keys(found).forEach(function (k) { found[k].forEach(function (u) { if (u.uid === uid) u.traineeId = t.id; }); });
   }
 
+  // People asking to record on their own phone: first thing on the page.
+  function requests() {
+    var mine = (S.user().email || '').toLowerCase(); // not the coach's own account
+    return (data.requests || []).filter(function (r) { return (r.email || '').toLowerCase() !== mine; });
+  }
+  function requestRows() {
+    var reqs = requests();
+    return !reqs.length ? '' : '<div class="card tc-asks"><div class="tc-h"><h2>' + ICON.mic + 'Asking to record on their phone</h2><span class="chip">' + reqs.length + '</span></div>' +
+      '<p class="tc-empty">Open it and the record buttons appear on their phone for 1 hour.</p><ul class="tc-list">' + reqs.map(function (r) {
+        return '<li><div class="tc-item" style="cursor:default"><span class="k">' + ICON.user + '</span><span class="t"><b>' + esc(r.name || r.email) + '</b><small>' + esc(r.email) + '</small></span>' +
+          '<button class="btn btn-primary btn-sm" type="button" data-open-email="' + esc(r.email) + '">Open 1 hour</button></div></li>';
+      }).join('') + '</ul></div>';
+  }
+  function showRequests() {
+    var n = requests().length, box = document.getElementById('reqs');
+    if (box) box.innerHTML = requestRows();
+    document.title = (n ? '(' + n + ') ' : '') + TITLE;
+  }
+  var TITLE = document.title, asked = 0;
+  // New requests show up by themselves while the page is open.
+  setInterval(function () {
+    if (!data || document.hidden) return;
+    var turn = ++asked;
+    S.api('/v1/admin/coach').then(function (r) {
+      if (!r || r.status !== 200 || turn !== asked) return;
+      var had = requests().map(function (x) { return x.email; }).join();
+      var before = data.requests || [];
+      data.requests = r.body.requests;
+      if (requests().map(function (x) { return x.email; }).join() === had) return;
+      var fresh = requests().filter(function (x) { return !before.some(function (y) { return y.email === x.email; }); });
+      showRequests();
+      if (fresh.length) S.toast((fresh[0].name || fresh[0].email) + ' is asking to record.' + (document.getElementById('reqs') ? '' : ' Go to Coach admin to open it.'));
+    });
+  }, 10000);
+
   function homeView() {
     var sess = session();
-    var mine = (S.user().email || '').toLowerCase(); // not the coach's own account
-    var reqs = (data.requests || []).filter(function (r) { return (r.email || '').toLowerCase() !== mine; });
     var q = (S.store('speakupfearless.coachSearch') || '').toLowerCase();
-    main.innerHTML =
+    main.innerHTML = '<div id="reqs" aria-live="polite">' + requestRows() + '</div>' +
       '<div><span class="eyebrow">Coach admin <span class="admin-chip">ADMIN</span></span><h1 class="page-title">Training with a coach</h1>' +
       '<p class="lead">Record each attendee, review the AI\'s voice feedback, then share it with them.</p></div>' +
       (data.storageReady ? '' : '<div class="tc-warn"><b>Video storage isn\'t set up yet.</b> You can add sessions and attendees, but recording stays off until the storage settings are added on the server.</div>') +
@@ -128,11 +161,6 @@
       '<details style="margin-top:10px"><summary class="link">New session</summary><div class="tc-two"><label class="tc-field"><span>Name</span><input class="tc-in" id="sessTitle" placeholder="e.g. Mississauga evening group"></label>' +
       '<label class="tc-field"><span>Date</span><input class="tc-in" id="sessDate" type="date" value="' + today() + '"></label></div>' +
       '<button class="btn btn-primary btn-sm" style="margin-top:12px" type="button" id="sessAdd">Add session</button></details></div>' +
-      (reqs.length ? '<div class="card"><div class="tc-h"><h2>Asking to record on their phone</h2><span class="chip wait">' + reqs.length + '</span></div><ul class="tc-list">' +
-        reqs.map(function (r) {
-          return '<li><div class="tc-item" style="cursor:default"><span class="k">' + ICON.user + '</span><span class="t"><b>' + esc(r.name || r.email) + '</b><small>' + esc(r.email) + '</small></span>' +
-            '<button class="btn btn-primary btn-sm" type="button" data-open-email="' + esc(r.email) + '">Open 1 hour</button></div></li>';
-        }).join('') + '</ul></div>' : '') +
       '<div class="card"><div class="tc-h"><h2>Attendees</h2><span class="chip muted" id="tCount">' + (data.trainees || []).length + '</span></div>' +
       '<input class="tc-in tc-search" id="search" placeholder="Search by name or email" value="' + esc(q) + '">' +
       '<div id="tWrap">' + attendeeRows() + '</div></div>' +
@@ -203,8 +231,10 @@
         if (!r || r.status !== 200) { b.disabled = false; return fail(r); }
         S.toast('Recording is open for ' + email + ' for 1 hour.');
         keepTrainee(r.body.trainee, uid);
+        asked++; // a check already on its way would bring the request back
         data.requests = (data.requests || []).filter(function (x) { return x.email !== email; });
-        b.outerHTML = openChip(r.body.window);
+        if (b.dataset.uid) b.outerHTML = openChip(r.body.window);
+        showRequests();
         refreshRows();
       });
     };
@@ -225,7 +255,10 @@
         location.hash = '#t=' + r.body.id;
       });
     });
-    main.querySelectorAll('[data-open-email]').forEach(function (b) { b.addEventListener('click', function () { openFor(b.dataset.openEmail, null, b); }); });
+    document.getElementById('reqs').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-open-email]');
+      if (b && !b.disabled) openFor(b.dataset.openEmail, null, b);
+    });
   }
 
   // ------------------------------------------------------------ attendee
@@ -648,6 +681,7 @@
       }
       data = r.body;
       render();
+      showRequests();
       // Only the first view eases in: later changes just appear.
       setTimeout(function () { main.classList.add('still'); }, 700);
     });

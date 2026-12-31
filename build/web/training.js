@@ -62,7 +62,7 @@
   function requestCard() {
     var u = S.user();
     if (state && state.requested) {
-      return '<div class="card"><h2 class="tc-title">Record on your phone</h2><div class="tc-window">' + ICON.check + '<span>Your coach has your request. When they open recording for <b>' + esc(u.email) + '</b>, the record buttons appear here.</span></div></div>';
+      return '<div class="card"><h2 class="tc-title">Record on your phone</h2><div class="tc-window">' + ICON.check + '<span>Your coach has your request. Keep this page open: the record buttons appear here as soon as they open recording for <b>' + esc(u.email) + '</b>.</span></div></div>';
     }
     return '<div class="card"><h2 class="tc-title">' + (state && state.linked ? 'Record on your phone' : 'Already came to a session?') + '</h2>' +
       '<p class="tc-empty">' + (state && state.linked ? 'At a session right now? Ask your coach to open recording for you.' : 'Ask your coach for your link, and your talks show up here. At a session right now? You can ask to record on this phone.') + '</p>' +
@@ -345,6 +345,20 @@
       render();
     });
   }
+  // Waiting to record: check for the coach opening it, so nobody has to refresh.
+  setInterval(function () {
+    if (!state || busy || document.hidden || (state.window && state.window.open) || !(state.requested || (state.linked && tab === 'record'))) return;
+    if ([].some.call(main.querySelectorAll('video, audio'), function (m) { return !m.paused; })) return;
+    S.api('/v1/coach/me').then(function (r) {
+      if (!r || r.status !== 200 || !r.body.window || !r.body.window.open || busy) return;
+      state = r.body;
+      tab = 'record';
+      render();
+      S.me(true);
+      window.scrollTo({ top: 0 });
+      S.toast('Your coach opened recording. You can start now.');
+    });
+  }, 8000);
   window.addEventListener('hashchange', function () { if (!busy) render(); });
   window.addEventListener('beforeunload', function (e) { if (busy) { e.preventDefault(); e.returnValue = ''; } });
 

@@ -251,3 +251,7 @@ section.tc-said.coach .who { background: var(--primary); color: var(--on-primary
 .tc-only { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--ink); font-size: 17px; }
 .tc-tabs.four { grid-template-columns: repeat(4, 1fr); }
 @media (max-width: 520px) { .tc-tabs.four { border-radius: 24px; } .tc-tabs.four button { position: relative; flex-direction: column; gap: 3px; min-height: 58px; padding: 6px 2px; border-radius: 19px; font-size: 13px; } .tc-tabs.four em { position: absolute; top: 5px; left: calc(50% + 14px); } .tc-tabs.four .live { position: absolute; top: 8px; left: calc(50% + 12px); } }
+.tc-asks { border: 2px solid var(--primary); }
+.tc-asks h2 { display: flex; align-items: center; gap: 8px; }
+.tc-asks h2 svg { flex: none; width: 22px; height: 22px; color: var(--primary); }
+#reqs:empty { display: none; }
