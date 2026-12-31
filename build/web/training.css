@@ -393,3 +393,8 @@ html.rec-fit #recArea > .btn-row { flex-wrap: nowrap; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .tc-asks .tc-item { flex-wrap: nowrap; }
 .tc-asks .tc-item .t { flex: 1 1 0; }
+/* iPhone draws date boxes its own way: wider than their card, text centred. */
+.tc-two > *, .tc-in { min-width: 0; max-width: 100%; }
+.tc-in[type="date"] { -webkit-appearance: none; appearance: none; display: block; box-sizing: border-box; text-align: start; }
+.tc-in[type="date"]::-webkit-date-and-time-value { margin: 0; text-align: start; }
+.tc-more .tc-pickbox { margin-top: 12px; }
