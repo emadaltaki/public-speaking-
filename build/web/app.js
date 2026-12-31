@@ -503,8 +503,7 @@
     document.documentElement.classList.toggle('is-admin', !!(u && m && m.isAdmin && m.uid === u.uid));
     h.innerHTML = '<div class="bar"><a class="brand" href="/" aria-label="speakUnshaken">' + LOGO + '<span dir="ltr">speakUnshaken</span></a>' +
       '<nav class="hnav" aria-label="' + esc(t('mainNav')) + '"><a href="/games"' + cur('games') + '>' + esc(t('tabGames')) + '</a>' +
-      '<a href="/games/speech-coach"' + cur('coach') + '>' + esc(t('tabCoach')) + '</a>' +
-      '<a href="/games/daily"' + cur('today') + '>' + esc(t('dailyName')) + '</a>' +
+      (aiCoachOn() ? '<a href="/games/speech-coach"' + cur('coach') + '>' + esc(t('tabCoach')) + '</a>' : '') +
       // The coach gets the coach's side only; everyone else gets the attendee page.
       (m && m.isAdmin ? '<a href="/coach-admin"' + cur('admin') + '>' + esc(t('tabAdmin')) + '</a>' :
       '<a href="/training"' + cur('training') + '>' + esc(t('tabTraining')) + '</a>') + '</nav>' +
@@ -519,7 +518,7 @@
     tb.setAttribute('aria-label', t('mainNav'));
     var tab = function (href, k, icon, label) { return '<a href="' + href + '"' + cur(k) + '><span class="ti">' + icon + '</span><span>' + esc(label) + '</span></a>'; };
     tb.innerHTML = tab('/', 'home', SVG.home, t('tabHome')) + tab('/games', 'games', SVG.games, t('tabGames')) +
-      tab('/games/speech-coach', 'coach', ICONS['speech-coach'], t('tabCoach')) +
+      (aiCoachOn() ? tab('/games/speech-coach', 'coach', ICONS['speech-coach'], t('tabCoach')) : '') +
       // Training with a coach; the coach's own side for the admin.
       (m && m.isAdmin ? tab('/coach-admin', 'admin', SVG.coach, t('tabTrain')) : tab('/training', 'training', SVG.coach, t('tabTrain'))) +
       (u ? '<a href="/account"' + cur('me') + '><span class="ti"><span class="av"></span></span><span>' + esc(t('tabMe')) + '</span></a>'
@@ -612,8 +611,8 @@
         (freeTry(id) ? '<span class="try-pad">' + esc(t('freeTry')) + '</span>' : '<span class="lock-pad" aria-label="' + esc(t('lockBadge')) + '">' + LOCK + '</span>') + '</a></li>';
     }).join('') + '</ul>';
   }
-  // A guest on a members' game: what this game does for them, every other
-  // game they'd unlock, and today's free challenge as the way to try first.
+  // A guest on a members' game: what this game does for them and one button
+  // to make a free account. Nothing else, so the choice stays simple.
   // o.extra: HTML under the main button.
   function lockedCard(el, o) {
     o = o || {};
@@ -622,8 +621,6 @@
     return loadGames().then(function (games) {
       var g = games[id];
       var tick = function (icon, key) { return '<li><span class="tick">' + icon + '</span><span>' + esc(t(key)) + '</span></li>'; };
-      // The game they came for comes first; the free daily challenge (no
-      // account needed) is offered at the end.
       el.innerHTML = '<div class="locked">' +
         '<div class="join join-inline">' +
         '<div class="join-top g-' + id + '"><span class="join-badge">' + LOCK + esc(t('lockBadge')) + '</span>' +
@@ -635,9 +632,6 @@
         '<ul class="join-list">' + tick(ICONS['triple-step'], 'lockB1') + tick(TROPHY, 'lockB2') + tick(HEART, 'lockB3') + '</ul>' +
         '<a class="btn btn-primary join-cta" href="' + signUpHref() + '">' + esc(t('joinCta')) + '</a>' + (o.extra || '') +
         '<p class="join-alt">' + esc(t('joinHave')) + ' <a href="/login?next=' + encodeURIComponent(here) + '">' + esc(t('joinSignIn')) + '</a></p></div></div>' +
-        '<section class="card lock-more"><h3>' + esc(t('lockAll')) + '</h3>' + lockedList(games, id) + '</section>' +
-        '<a class="free-now g-daily" href="/games/daily"><span class="g-ic">' + ICONS.daily + '</span><span class="txt"><small>' + esc(t('freeNow')) + '</small>' +
-        '<b>' + esc(t('freeNowTitle')) + '</b><span>' + esc(t('freeNowBody')) + '</span></span><span class="go">' + esc(t('freeNowGo')) + ' →</span></a>' +
         '</div>';
       return games;
     });
@@ -694,6 +688,7 @@
       if (!r || r.status !== 200) return c;
       var m = { uid: u.uid, isAdmin: !!r.body.isAdmin, coachLinked: !!r.body.coachLinked, at: Date.now() };
       store(ME_KEY, JSON.stringify(m));
+      syncOrder();
       var wasOk = AR_OK;
       store('speakupfearless.arabic', m.isAdmin ? '1' : null);
       if (wasOk !== m.isAdmin) {
@@ -711,6 +706,20 @@
   }
   var meListeners = [];
   function onMe(f) { meListeners.push(f); }
+  // The AI Speech Coach is hidden for now: only the coach (admin) account
+  // sees it, while the AI review is folded into coach sessions. Turn it back
+  // on for everyone by making this return true.
+  function aiCoachOn() {
+    var m = meCache();
+    return !!(m && m.isAdmin);
+  }
+  // Keep it out of the games list for everyone else.
+  function syncOrder() {
+    var i = ORDER.indexOf('speech-coach');
+    if (aiCoachOn() && i < 0) ORDER.unshift('speech-coach');
+    if (!aiCoachOn() && i >= 0) ORDER.splice(i, 1);
+  }
+  syncOrder();
   if (user()) me(true); // refresh once per page, so a new coach link or admin change shows at once
   else if (AR_OK) { store('speakupfearless.arabic', null); AR_OK = false; }
 
@@ -722,7 +731,7 @@
     setLang: setLang, checkVerified: checkVerified, recordRound: recordRound, history: history,
     loadGames: loadGames, ORDER: ORDER, ICONS: ICONS, howToPlay: howToPlay, howToPlayFirstTime: howToPlayFirstTime,
     renderHeader: renderHeader, toast: toast, localHistory: localHistory,
-    me: me, meCache: meCache, onMe: onMe, arabicOk: function () { return AR_OK; }, API: API, IS_DEV: IS_DEV
+    me: me, meCache: meCache, onMe: onMe, aiCoachOn: aiCoachOn, arabicOk: function () { return AR_OK; }, API: API, IS_DEV: IS_DEV
   };
   document.addEventListener('DOMContentLoaded', renderHeader);
 })();

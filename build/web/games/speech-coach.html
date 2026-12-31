@@ -109,6 +109,18 @@
 <body>
   <main class="wrap" id="main"></main>
   <script src="/app.js"></script>
+  <script>
+    // The AI Speech Coach is hidden for now (only the coach account uses it):
+    // everyone else goes to the games list.
+    (function () {
+      var S = window.SUF, main = document.getElementById('main');
+      if (S.aiCoachOn()) return;
+      var away = function () { location.replace('/games'); };
+      if (!S.user()) return away();
+      main.style.visibility = 'hidden';
+      S.me(true).then(function (m) { if (m && m.isAdmin) main.style.visibility = ''; else away(); }, away);
+    })();
+  </script>
   <script src="/game.js"></script>
   <script src="/coach.js"></script>
   <script src="/fixit.js"></script>
