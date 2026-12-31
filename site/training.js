@@ -47,9 +47,9 @@
     // One picture, one promise, one big button.
     var asked = signedIn && state && state.requested;
     main.innerHTML = (asked ? requestCard() : '') +
-      '<section class="tc-land"><div class="shot"><img src="/assets/assets/images/participant-podcast-pic.jpeg" alt="Someone speaking to the group at one of our sessions" width="1284" height="697">' +
+      '<section class="tc-land"><div class="shot"><img src="/assets/assets/images/emad_pic.jpg" alt="Emad, your coach" width="770" height="770">' +
       '<div class="tag ai" aria-hidden="true"><span>' + T.ICON.ai + '</span><b>7/10</b><small>AI</small></div>' +
-      '<div class="tag coach" aria-hidden="true"><img src="/assets/assets/images/emad_pic.jpg" alt="" width="44" height="44"><b>Great opening!</b><small>Your coach</small></div>' +
+      '<div class="tag coach" aria-hidden="true"><span>' + T.ICON.said + '</span><b>Great opening!</b><small>Your coach</small></div>' +
       '<small class="eg" aria-hidden="true">Example</small></div>' +
       '<div class="say"><h1>Speak once. Get two reviews.</h1><p>One from AI. One from your coach.</p>' +
       '<a class="btn btn-primary go1" href="/#book" data-track="training_book">' + T.ICON.day + '<span><b>Book an appointment</b><small>Free 20 minute video call</small></span></a>' +
