@@ -44,18 +44,18 @@
         '<div class="btn-row"><a class="btn btn-primary" href="/login?mode=signup&next=%2Ftraining">Create my account</a><a class="btn btn-ghost" href="/login?next=%2Ftraining">I have an account</a></div></section>';
       return;
     }
-    var row = function (href, icon, title, sub) {
-      return '<a class="tc-go" href="' + href + '"><span class="k">' + icon + '</span><span class="t"><b>' + title + '</b><small>' + sub + '</small></span>' + ICON.next + '</a>';
-    };
-    main.innerHTML =
-      '<section class="tc-hero"><h1>Training with a coach</h1><p>Give a short talk at one of our sessions, on video or voice only. You get two reviews of it.</p>' +
-      '<div class="tc-duo"><div><span>' + T.ICON.ai + '</span><b>AI review</b><small>Your score, pace, pauses and filler words</small></div>' +
-      '<div><span>' + T.ICON.coach + '</span><b>Coach review</b><small>What your coach noticed and what to try next</small></div></div></section>' +
-      '<div class="card"><h2 class="tc-title">New here? Start with one of these</h2>' +
-      row('/#book', T.ICON.day, 'Book an appointment', 'A free 20 minute video call with a coach') +
-      row('/#sessions', ICON.mic, 'Come to a session', 'See what we do at our sessions around the GTA') + '</div>' +
-      (signedIn ? requestCard() : '<div class="card"><h2 class="tc-title">Already came to a session?</h2><p class="tc-empty">Sign in to see your videos, sessions and progress.</p>' +
-        '<div class="btn-row tc-left"><a class="btn btn-ghost" href="/login?next=%2Ftraining">Sign in</a></div></div>');
+    // One picture, one promise, one big button.
+    var asked = signedIn && state && state.requested;
+    main.innerHTML = (asked ? requestCard() : '') +
+      '<section class="tc-land"><div class="shot"><img src="/assets/assets/images/participant-podcast-pic.jpeg" alt="Someone speaking to the group at one of our sessions" width="1284" height="697">' +
+      '<div class="tag ai" aria-hidden="true"><span>' + T.ICON.ai + '</span><b>7/10</b><small>AI</small></div>' +
+      '<div class="tag coach" aria-hidden="true"><img src="/assets/assets/images/emad_pic.jpg" alt="" width="44" height="44"><b>Great opening!</b><small>Your coach</small></div>' +
+      '<small class="eg" aria-hidden="true">Example</small></div>' +
+      '<div class="say"><h1>Speak once. Get two reviews.</h1><p>One from AI. One from your coach.</p>' +
+      '<a class="btn btn-primary go1" href="/#book" data-track="training_book">' + T.ICON.day + '<span><b>Book an appointment</b><small>Free 20 minute video call</small></span></a>' +
+      '<a class="btn btn-ghost go2" href="/?want=session#book" data-track="training_session">Come to a session</a>' +
+      (signedIn ? (asked ? '' : '<p class="been">At a session now? <button class="link" type="button" id="askRec">Ask to record</button></p>')
+        : '<p class="been">Been to a session? <a class="link" href="/login?next=%2Ftraining">Sign in</a></p>') + '</div></section>';
     if (signedIn) bindRequest();
   }
 
@@ -64,8 +64,8 @@
     if (state && state.requested) {
       return '<div class="card"><h2 class="tc-title">Record on your phone</h2><div class="tc-window">' + ICON.check + '<span>Your coach has your request. Keep this page open: the record buttons appear here as soon as they open recording for <b>' + esc(u.email) + '</b>.</span></div></div>';
     }
-    return '<div class="card"><h2 class="tc-title">' + (state && state.linked ? 'Record on your phone' : 'Already came to a session?') + '</h2>' +
-      '<p class="tc-empty">' + (state && state.linked ? 'At a session right now? Ask your coach to open recording for you.' : 'Ask your coach for your link, and your talks show up here. At a session right now? You can ask to record on this phone.') + '</p>' +
+    return '<div class="card"><h2 class="tc-title">' + 'Record on your phone</h2>' +
+      '<p class="tc-empty">' + 'At a session right now? Ask your coach to open recording for you.</p>' +
       '<div class="btn-row tc-left"><button class="btn btn-ghost" type="button" id="askRec">' + ICON.video + 'Ask to record</button></div></div>';
   }
   function bindRequest() {

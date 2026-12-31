@@ -1058,6 +1058,8 @@
       else window.scrollTo({ top: 0, behavior: 'instant' });
     });
   }
+  // "Come to a session" on the coach page: say so in the request already.
+  if (new URLSearchParams(location.search).get('want') === 'session' && !$('fReason').value) $('fReason').value = "I'd like to come to a session";
   window.addEventListener('hashchange', route);
   // Tapping the tab or link you're already on still brings you to its top.
   document.addEventListener('click', function (e) {
