@@ -536,13 +536,25 @@
   });
 
   // ------------------------------------------------------------ toast
-  function toast(msg) {
+  // A short message under the top bar. It leaves by itself, or with a tap.
+  // done: something worked, so it gets a check mark.
+  function toast(msg, done) {
     var el = document.querySelector('.toast');
-    if (!el) { el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
-    el.textContent = msg;
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'toast';
+      el.innerHTML = '<svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 7 10 17l-5-5"/></svg><span role="status"></span>' +
+        '<button type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
+      var hide = function () { clearTimeout(el._t); el.classList.remove('show'); };
+      el.addEventListener('click', hide);
+      window.addEventListener('hashchange', hide); // it belonged to the page they left
+      document.body.appendChild(el);
+    }
+    el.querySelector('span').textContent = msg;
+    el.classList.toggle('done', !!done);
     requestAnimationFrame(function () { el.classList.add('show'); });
     clearTimeout(el._t);
-    el._t = setTimeout(function () { el.classList.remove('show'); }, 3200);
+    el._t = setTimeout(function () { el.classList.remove('show'); }, Math.max(3000, Math.min(6000, msg.length * 70)));
   }
 
   // ------------------------------------------------------------ members only

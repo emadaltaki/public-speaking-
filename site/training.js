@@ -75,7 +75,7 @@
     b.addEventListener('click', function () {
       b.disabled = true;
       S.api('/v1/coach/request', { method: 'POST' }).then(function (r) {
-        if (r && r.status === 200) { state.requested = true; S.toast('Sent. Your coach will open recording for you.'); render(); }
+        if (r && r.status === 200) { state.requested = true; S.toast('Sent. Your coach will open recording for you.', true); render(); }
         else { b.disabled = false; S.toast("Couldn't send that. Please try again."); }
       });
     });
@@ -105,9 +105,9 @@
   }
 
   function progressList() {
-    var titles = {};
-    (state.recordings || []).forEach(function (r) { titles[r.id] = T.title(r); });
-    return (state.progress || []).map(function (p) { return Object.assign({ label: titles[p.id] }, p); });
+    var by = {};
+    (state.recordings || []).forEach(function (r) { by[r.id] = { label: T.title(r), coachScore: r.coachScore }; });
+    return (state.progress || []).map(function (p) { return Object.assign({}, by[p.id], p); });
   }
 
   // The talks, or only one session's when it was picked under Sessions.
@@ -265,7 +265,7 @@
         .then(function (res) {
           busy = false;
           URL.revokeObjectURL(url);
-          S.toast('Sent! After your coach reviews it, your feedback will appear here.');
+          S.toast('Sent! After your coach reviews it, your feedback will appear here.', true);
           tab = 'talks';
           only = null;
           res.analysed.then(function () { load(); });
@@ -372,7 +372,7 @@
     if (invite) {
       S.api('/v1/coach/claim', { method: 'POST', body: { code: invite } }).then(function (r) {
         S.store(INVITE_KEY, null);
-        if (r && r.status === 200) S.toast('Your coach-session talks are now in your account.');
+        if (r && r.status === 200) S.toast('Your coach-session talks are now in your account.', true);
         else if (r && r.body && r.body.error) S.toast(r.body.error.charAt(0).toUpperCase() + r.body.error.slice(1) + '.');
         S.me(true);
         load();
