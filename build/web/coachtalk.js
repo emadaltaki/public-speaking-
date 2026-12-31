@@ -1,6 +1,6 @@
 // One recorded talk, as the attendee (/training) and the coach (/coach-admin)
 // both see it: a closed row with the session, day, time and length, which
-// opens to the recording, what the coach said and what the AI said.
+// opens to the recording and two tabs: the coach's review and the AI's.
 (function () {
   'use strict';
   var S = window.SUF, R = window.CoachRec, esc = S.esc;
@@ -34,19 +34,43 @@
     return items && items.length ? '<h4><span class="dot ' + dot + '"></span>' + head + '</h4><ul>' + items.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>' : '';
   }
 
+  // Two tabs, the coach's review and the AI's, each with its own rating.
   // coach: this is the coach reading their own page.
+  function tab(kind, icon, name, rating, on) {
+    return '<button type="button" role="tab" class="' + kind + '" data-review="' + kind + '" aria-selected="' + on + '"' + (on ? '' : ' tabindex="-1"') + '><span class="who">' + icon + '</span>' +
+      '<span class="n">' + name + '</span><b>' + (rating ? rating + '<i>/10</i>' : '<i>No rating</i>') + '</b></button>';
+  }
   function feedback(x, coach) {
     var fb = x.feedback || {}, sc = x.score;
-    return '<section class="tc-said coach"><h3><span class="who">' + ICON.coach + '</span>' + (coach ? 'What you said' : 'What your coach said') + '</h3>' +
+    return '<div class="tc-reviews"><div class="tc-rtabs" role="tablist" aria-label="Reviews">' +
+      tab('coach', ICON.said, 'Coach review', x.coachScore, true) + tab('ai', ICON.ai, 'AI review', sc && sc.overall, false) + '</div>' +
+      '<section class="tc-said coach" role="tabpanel" data-panel="coach" aria-label="Coach review">' +
       (x.coachNote ? '<p class="say">' + esc(x.coachNote).replace(/\n/g, '<br>') + '</p>'
-        : '<p class="tc-empty">' + (coach ? 'Nothing yet. Add your own words when you review this talk.' : 'No note this time. Your coach read and approved the AI feedback below.') + '</p>') + '</section>' +
-      '<section class="tc-said ai"><h3><span class="who">' + ICON.ai + '</span>What the AI said</h3>' +
+        : '<p class="tc-empty">' + (coach ? 'No words yet. Add them when you review this talk.' : 'No note this time.') + '</p>') + '</section>' +
+      '<section class="tc-said ai" role="tabpanel" data-panel="ai" aria-label="AI review" hidden>' +
       '<p class="by">' + (x.status === 'shared' ? 'Made by AI, approved by ' + (coach ? 'you' : 'your coach') : 'AI draft. Only you can see it until you share it') + '</p>' +
-      (sc ? '<div class="tc-scores"><div class="s"><b>' + sc.overall + '/10</b><span>Overall voice</span></div><div class="s"><b>' + sc.wordsPerMinute + '</b><span>Words per minute</span></div><div class="s"><b>' + sc.fillerCount + '</b><span>Filler words</span></div></div>' : '') +
+      (sc ? '<div class="tc-scores two"><div class="s"><b>' + sc.wordsPerMinute + '</b><span>Words per minute</span></div><div class="s"><b>' + sc.fillerCount + '</b><span>Filler words</span></div></div>' : '') +
       '<div class="tc-fb">' + list('What went well', '', fb.wentWell) + list('What to work on', 'work', fb.workOn) +
       (fb.nextStep ? '<h4><span class="dot next"></span>Next step</h4><p>' + esc(fb.nextStep) + '</p>' : '') + '</div>' +
-      (coach ? '' : '<div class="tc-soon">' + ICON.eye + '<span>AI feedback on your video (body language) is coming soon.</span></div>') + '</section>';
+      (coach ? '' : '<div class="tc-soon">' + ICON.eye + '<span>AI feedback on your video (body language) is coming soon.</span></div>') + '</section></div>';
   }
+  function pick(b, focus) {
+    b.parentNode.querySelectorAll('[data-review]').forEach(function (t) {
+      var on = t === b;
+      t.setAttribute('aria-selected', on);
+      t.tabIndex = on ? 0 : -1;
+    });
+    b.closest('.tc-reviews').querySelectorAll('[data-panel]').forEach(function (s) { s.hidden = s.dataset.panel !== b.dataset.review; });
+    if (focus) b.focus();
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-review]');
+    if (b) pick(b);
+  });
+  document.addEventListener('keydown', function (e) {
+    var b = (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && e.target.closest && e.target.closest('[data-review]');
+    if (b) pick(b.nextElementSibling || b.previousElementSibling, true);
+  });
 
   // A voice recording: our own player, since each phone's built-in one has its
   // own size. seconds is the length we saved; phones often can't tell it.

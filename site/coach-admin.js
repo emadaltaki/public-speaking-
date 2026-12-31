@@ -595,16 +595,31 @@
       };
       var shared = rec.status === 'shared';
       main.innerHTML = head +
-        (ai.scores ? '<div class="tc-scores"><div class="s"><b>' + ai.overall + '/10</b><span>Overall voice</span></div><div class="s"><b>' + (m.wordsPerMinute || 0) + '</b><span>Words per minute</span></div><div class="s"><b>' + (m.fillerCount || 0) + '</b><span>Filler words</span></div></div>' : '') +
-        '<section class="tc-said coach"><h3><span class="who">' + T.ICON.coach + '</span>What you say</h3>' +
-        '<textarea class="tc-ta" id="note" rows="3" aria-label="What you say to them" placeholder="Your own words to them. They see this first, as &quot;What your coach said&quot;.">' + esc(rec.coachNote || '') + '</textarea></section>' +
-        '<div class="card"><div class="tc-said"><h3><span class="who">' + T.ICON.ai + '</span>What the AI says</h3></div><span class="tc-badge">' + ICON.check + (shared ? 'Shared: the attendee sees "Made by AI, approved by your coach"' : 'AI draft: only you can see this') + '</span>' +
+        '<section class="tc-said coach"><h3><span class="who">' + T.ICON.coach + '</span>Your review</h3>' +
+        '<div class="tc-rate" role="group" aria-label="Your rating out of 10"><p>Your rating<b id="rateNow"></b></p><div>' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (n) { return '<button type="button" data-rate="' + n + '">' + n + '</button>'; }).join('') + '</div></div>' +
+        '<textarea class="tc-ta" id="note" rows="3" aria-label="What you say to them" placeholder="Your own words to them. They see this first, under &quot;Coach review&quot;.">' + esc(rec.coachNote || '') + '</textarea></section>' +
+        '<div class="card"><div class="tc-said"><h3><span class="who">' + T.ICON.ai + '</span>AI review</h3></div><span class="tc-badge">' + ICON.check + (shared ? 'Shared: the attendee sees "Made by AI, approved by your coach"' : 'AI draft: only you can see this') + '</span>' +
+        (ai.scores ? '<div class="tc-scores" style="margin-top:14px"><div class="s"><b>' + ai.overall + '/10</b><span>Overall voice</span></div><div class="s"><b>' + (m.wordsPerMinute || 0) + '</b><span>Words per minute</span></div><div class="s"><b>' + (m.fillerCount || 0) + '</b><span>Filler words</span></div></div>' : '') +
         '<div class="tc-fb" style="margin-top:14px"><h3><span class="dot"></span>What went well</h3>' + bullets('wentWell', fb.wentWell || []) +
         '<h3><span class="dot work"></span>What to work on</h3>' + bullets('workOn', fb.workOn || []) +
         '<h3><span class="dot next"></span>Next step</h3><textarea class="tc-ta" id="nextStep" rows="2">' + esc(fb.nextStep || '') + '</textarea></div></div>' +
         (ai.transcript ? '<details class="card"><summary class="link">What the AI heard</summary><p style="margin:10px 0 0;white-space:pre-wrap">' + esc(ai.transcript.map(function (w) { return w.w || w.t || ''; }).join(' ')) + '</p></details>' : '') +
         '<div class="tc-sticky"><button class="btn btn-ghost" type="button" id="saveFb">Save</button>' +
         '<button class="btn btn-primary" type="button" id="shareFb">' + (shared ? 'Stop sharing' : 'Share with ' + esc((rec.traineeName || '').split(' ')[0] || 'them')) + '</button></div>' + del;
+
+      // The coach's own rating. Tapping the chosen number again takes it off.
+      var rate = rec.coachScore || 0;
+      var showRate = function () {
+        main.querySelectorAll('[data-rate]').forEach(function (b) { b.setAttribute('aria-pressed', +b.dataset.rate === rate); });
+        document.getElementById('rateNow').textContent = rate ? rate + '/10' : 'Tap a number';
+      };
+      main.querySelector('.tc-rate').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-rate]');
+        if (!b) return;
+        rate = +b.dataset.rate === rate ? 0 : +b.dataset.rate;
+        showRate();
+      });
+      showRate();
 
       // Text boxes grow to fit what's in them.
       var fit = function (ta) { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 4) + 'px'; };
@@ -623,7 +638,7 @@
       };
       var collect = function () {
         var read = function (k) { return Array.prototype.map.call(main.querySelectorAll('[data-list="' + k + '"] textarea'), function (t) { return t.value.trim(); }).filter(Boolean); };
-        return { feedback: { wentWell: read('wentWell'), workOn: read('workOn'), nextStep: document.getElementById('nextStep').value.trim() }, coachNote: document.getElementById('note').value };
+        return { feedback: { wentWell: read('wentWell'), workOn: read('workOn'), nextStep: document.getElementById('nextStep').value.trim() }, coachNote: document.getElementById('note').value, coachScore: rate };
       };
       document.getElementById('saveFb').addEventListener('click', function () {
         S.api('/v1/admin/coach/recordings/' + id, { method: 'PATCH', body: collect() }).then(function (r2) {

@@ -214,6 +214,30 @@ main.wrap.still > * { animation: none; }
 .tc-hint { margin: 0; color: var(--muted); font-size: 14.5px; }
 .tc-talk { scroll-margin-top: 90px; }
 @media (max-width: 520px) { .tc-talk > summary { flex-wrap: nowrap; align-items: flex-start; gap: 12px; } .tc-talk > summary .t { flex: 1; } .tc-talk > summary .chip { margin: 0; } .tc-talk > summary .k { width: 58px; height: 58px; border-radius: 17px; } .tc-talk > summary::after { margin-top: 10px; } }
+/* Two tabs on a talk: the coach's review and the AI's, each with a rating */
+.tc-rtabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.tc-rtabs button { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 12px; padding: 12px 14px; border: 2px solid var(--border); border-radius: 20px; background: none; color: var(--muted); font: inherit; text-align: start; cursor: pointer; }
+.tc-rtabs button:hover { border-color: var(--muted); }
+.tc-rtabs .who { grid-row: span 2; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #2F5A4A; color: #fff; }
+.tc-rtabs .coach .who { background: var(--primary); color: var(--on-primary); }
+.tc-rtabs .who svg { width: 22px; height: 22px; }
+.tc-rtabs .n { font-size: 14.5px; font-weight: 700; }
+.tc-rtabs b { font-family: var(--head); font-size: 24px; font-weight: 800; line-height: 1.15; color: var(--ink); }
+.tc-rtabs i { font-style: normal; font-size: 14px; font-weight: 700; color: var(--muted); }
+.tc-rtabs [aria-selected="true"] { border-color: var(--ink); color: var(--ink); background: var(--surface); }
+@media (max-width: 520px) { .tc-rtabs { gap: 8px; } .tc-rtabs button { padding: 10px 12px; gap: 6px 9px; border-radius: 18px; } .tc-rtabs .n { grid-column: 1 / -1; order: -1; } .tc-rtabs .who { grid-row: auto; width: 34px; height: 34px; } .tc-rtabs .who svg { width: 18px; height: 18px; } }
+.tc-reviews [hidden] { display: none; }
+.tc-said .say:first-child, .tc-said .tc-empty:first-child { margin-top: 0; }
+.tc-scores.two { grid-template-columns: 1fr 1fr; }
+/* The coach's rating, on the review page */
+.tc-rate { margin: 14px 0 4px; }
+.tc-rate p { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 8px; color: var(--ink); font-weight: 700; }
+.tc-rate p b { font-family: var(--head); font-size: 18px; }
+.tc-rate div { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; }
+.tc-rate button { min-height: 46px; padding: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.tc-rate button:hover { border-color: var(--primary); }
+.tc-rate [aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+@media (max-width: 520px) { .tc-rate div { grid-template-columns: repeat(5, 1fr); } }
 /* What the coach said, what the AI said */
 .tc-said h3 { display: flex; align-items: center; gap: 10px; font-size: 18px; }
 .tc-said .who { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--soft); color: var(--accent); }
@@ -223,7 +247,7 @@ section.tc-said.coach { background: var(--warm-soft); border-color: transparent;
 section.tc-said.coach .who { background: var(--primary); color: var(--on-primary); }
 .tc-said .say { margin: 12px 0 0; color: var(--ink); font-size: 17px; line-height: 1.55; }
 .tc-said .tc-ta { margin-top: 12px; }
-.tc-said .by { margin: 2px 0 14px 46px; color: var(--muted); font-size: 13.5px; }
+.tc-said .by { margin: 0 0 14px; color: var(--muted); font-size: 13.5px; }
 .tc-said .tc-fb { margin-top: 16px; }
 .tc-said .tc-soon { margin-top: 16px; }
 .tc-said + .tc-badge { margin-top: 12px; }
