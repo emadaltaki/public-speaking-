@@ -1045,7 +1045,7 @@
     .m-team, .m-ctas, .m-tabs, .m-back { display: none; }
     @media (max-width: 699px) {
       .hero .loc, .hero .how3, .hero .ctas, .hero .cta-note, .hero .try-game, .hero-photo { display: none; }
-      .hero { padding: calc(var(--header-h) + 22px) 0 40px; min-height: calc(100svh - 74px - env(safe-area-inset-bottom)); display: flex; align-items: center; }
+      .hero { padding: calc(var(--header-h) + 22px) 0 40px; min-height: calc(100svh - 84px - env(safe-area-inset-bottom)); display: flex; align-items: center; }
       .hero .wrap { width: 100%; }
       .m-team { display: flex; align-items: center; gap: 14px; }
       .m-faces { display: flex; flex: none; }
@@ -1064,21 +1064,26 @@
       body.m-panel main > section.hero { display: none; }
       body.m-panel main > section.m-on:not([hidden]) { display: block !important; padding-top: calc(var(--header-h) + 24px); }
       body.m-panel footer { display: block !important; }
+      .m-about-btn { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: start; padding: 0 16px 0 10px; background: var(--soft); color: var(--ink); border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--border)); font-weight: 700; }
+      .m-about-btn > span[data-t] { flex: 1; font-size: 16px; line-height: 1.25; }
+      .m-about-ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--surface); flex: none; }
+      .m-about-ic svg { width: 20px !important; height: 20px !important; }
+      .m-about-btn svg { width: 18px; height: 18px; color: var(--primary); flex: none; }
+      :root[dir="rtl"] .m-about-btn svg { transform: scaleX(-1); }
       /* About us: the photos and hosts, what we practise, and why we do it, on one page. */
       body.m-about main { display: flex; flex-direction: column; }
       body.m-about main > #community { order: -1; }
       body.m-about main > #why, body.m-about main > #sessions { display: block !important; }
       body.m-about main > #why .m-back, body.m-about main > #sessions .m-back { display: none; }
       body.m-about main > #why, body.m-about main > #sessions { padding-top: 48px; }
-      .m-about-link { display: inline-flex; align-items: center; justify-content: center; gap: 4px; margin-top: 6px; color: var(--primary); font-weight: 700; font-size: 15.5px; text-decoration: none; padding: 8px; }
-      .m-about-link svg { width: 16px; height: 16px; }
-      :root[dir="rtl"] .m-about-link svg { transform: scaleX(-1); }
       body.m-panel .m-back { display: flex; width: max-content; align-items: center; gap: 6px; margin: 0 0 14px; padding: 0; border: 0; background: none; color: var(--primary); font: 700 15px var(--body); text-decoration: none; }
       .m-back svg { width: 16px; height: 16px; }
       :root[dir="rtl"] .m-back svg { transform: scaleX(-1); }
       .site-header .hbtn.acct { display: none; }
       .m-tabs { position: fixed; z-index: 45; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-around; padding: 6px 6px calc(env(safe-area-inset-bottom) + 6px);
-        background: var(--glass); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); border-top: 1px solid var(--border); box-shadow: 0 -8px 24px -18px rgba(43,33,24,.35); }
+        background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -8px 24px -18px rgba(43,33,24,.35); -webkit-transform: translateZ(0); transform: translateZ(0); will-change: transform; -webkit-backface-visibility: hidden; backface-visibility: hidden; contain: layout paint; }
+      /* No rubber-band bounce or tiny scroll on the intro, so the browser bar (and the tabs with it) don't keep jumping. */
+      html, body { overscroll-behavior-y: none; }
       .m-tabs a { flex: 1; max-width: 96px; display: grid; justify-items: center; gap: 2px; padding: 4px 2px; border-radius: 14px; color: var(--muted); text-decoration: none; font-size: 11px; font-weight: 700; line-height: 1.2; -webkit-tap-highlight-color: transparent; }
       .m-tabs .ti { display: grid; place-items: center; width: 52px; height: 30px; border-radius: 999px; transition: background .2s, transform .15s; }
       .m-tabs svg { width: 22px; height: 22px; }
@@ -1186,11 +1191,11 @@
             <a class="btn btn-ghost" href="#book" data-t="ctaBook" data-cta="hero">Book a free intro call</a>
           </div>
           <div class="m-ctas">
+            <a class="btn m-about-btn" href="#about"><span class="m-about-ic" aria-hidden="true"><svg><use href="#i-group"/></svg></span><span data-t="mAboutLink">About us: our story and photos</span><svg aria-hidden="true"><use href="#i-chev-r"/></svg></a>
             <a class="btn btn-primary" href="#book" data-t="ctaBook" data-cta="m-hero">Book a free intro call</a>
             <a class="btn btn-ghost guest-only" href="/login?next=%2F" data-t="signIn">Sign in</a>
             <a class="btn btn-ghost member-only" href="/games" data-t="gamesCta">Play the games</a>
             <small><svg aria-hidden="true"><use href="#i-check"/></svg><span data-t="mNote">20 minute video chat. No speech needed.</span></small>
-            <a class="m-about-link" href="#about"><span data-t="mAboutLink">About us: our story and photos</span><svg aria-hidden="true"><use href="#i-chev-r"/></svg></a>
           </div>
           <p class="cta-note"><svg aria-hidden="true"><use href="#i-check"/></svg><span data-t="ctaNote">Start with a free 20 minute video chat with a host about your goals. No speech needed.</span></p>
           <a class="try-game" href="/games/daily" data-track="try_game_hero"><svg aria-hidden="true"><use href="#i-play"/></svg><span data-t="tryGame">Not ready to talk yet? Try today's 1-minute challenge</span><span class="free-tag guest-only" data-t="freeTag">Free, no sign-up</span></a>
