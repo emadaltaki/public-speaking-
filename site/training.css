@@ -291,3 +291,24 @@ section.tc-said.coach .who { background: var(--primary); color: var(--on-primary
   .tc-land .eg { left: auto; right: 14px; }
 }
 @media (max-width: 899px) and (max-height: 720px) { .tc-land .shot > img { --ph: 158px; } }
+/* Record tab: always exactly one screen (svh: with the browser bars showing). The camera takes the room that's left. */
+html.rec-fit, html.rec-fit body { height: 100vh; height: 100svh; min-height: 0; overflow: hidden; overscroll-behavior: none; }
+html.rec-fit body { display: flex; flex-direction: column; box-sizing: border-box; }
+html.rec-fit .app-header { flex: none; }
+html.rec-fit main.wrap { flex: 1 1 0; min-height: 0; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; padding-bottom: 12px; overflow-y: auto; }
+html.rec-fit main.wrap > * { flex: none; }
+html.rec-fit main.wrap .lead { display: none; }
+html.rec-fit main.wrap > div:last-child, html.rec-fit #p-record:not([hidden]), html.rec-fit #recCard, html.rec-fit #recArea, html.rec-fit .cr-rec, html.rec-fit #recArea .tc-player { flex: 0 1 auto; display: flex; flex-direction: column; min-height: 0; }
+html.rec-fit #recCard > *, html.rec-fit #recArea > *, html.rec-fit .cr-rec > * { flex: none; }
+html.rec-fit #recCard > #recArea, html.rec-fit #recArea > .cr-rec, html.rec-fit #recArea > .tc-player { flex: 0 1 auto; }
+html.rec-fit .cr-rec > .cr-live, html.rec-fit #recArea .tc-player video { flex: 0 1 auto; min-height: 90px; max-height: none; object-fit: contain; }
+/* While recording, and when checking the take: only that. */
+html.rec-fit:has(.cr-rec, #sendIt) :is(main.wrap > div:first-child, .tc-tabs, #recCard > .tc-title, #recCard > .tc-empty, #recCard > .tc-window) { display: none; }
+html.rec-fit:has(.cr-rec, #sendIt) .tabbar { display: none; }
+html.rec-fit:has(.cr-rec, #sendIt) body { padding-bottom: env(safe-area-inset-bottom); }
+html.rec-fit :is(.cr-rec, #recArea > .tc-player) { margin-top: 0 !important; }
+html.rec-fit .cr-actions .btn, html.rec-fit #recArea > .btn-row .btn { flex: 1; padding: 0 10px; white-space: nowrap; }
+html.rec-fit #recArea > .btn-row { flex-wrap: nowrap; }
+@media (max-height: 700px) { html.rec-fit #recCard { padding: 16px; } html.rec-fit main.wrap .page-title { font-size: 24px; margin: 0; } html.rec-fit main.wrap > * + * { margin-top: 10px; } }
+@media (max-height: 600px) { html.rec-fit main.wrap > div:first-child { display: none; } html.rec-fit .tc-rec .rec-row { margin-top: 10px !important; } }
+@media (max-height: 480px) { html.rec-fit #recCard > .tc-title { display: none; } }

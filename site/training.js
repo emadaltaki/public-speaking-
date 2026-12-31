@@ -37,6 +37,7 @@
 
   // ------------------------------------------------------------ locked
   function lockedView(signedIn) {
+    document.documentElement.classList.remove('rec-fit');
     var invite = !signedIn && S.store(INVITE_KEY);
     if (invite) {
       main.innerHTML = '<section class="tc-hero"><span class="kick">' + ICON.check + 'Waiting for you</span><h1>Your talk and feedback are ready to open</h1>' +
@@ -85,8 +86,7 @@
     if (!w) return '';
     if (w.open) {
       var mins = Math.max(1, Math.ceil((new Date(w.closesAt) - Date.now()) / 60000));
-      return '<div class="tc-window" id="winLine">' + ICON.clock + '<span>Recording is open for <b>' + mins + ' more minute' + (mins === 1 ? '' : 's') + '</b>. ' +
-        w.uploadsLeft + ' recording' + (w.uploadsLeft === 1 ? '' : 's') + ' left.</span></div>';
+      return '<div class="tc-window" id="winLine">' + ICON.clock + '<span><b>' + mins + ' min</b> left, ' + w.uploadsLeft + ' recording' + (w.uploadsLeft === 1 ? '' : 's') + ' to go</span></div>';
     }
     return '<div class="tc-window closed">' + ICON.lock + '<span>Recording is closed. Ask your coach to open it again.</span></div>';
   }
@@ -96,7 +96,7 @@
     if (!w) return '';
     var off = w.open ? '' : ' disabled';
     return '<div class="card tc-rec" id="recCard"><h2 class="tc-title">Record your talk</h2>' +
-      '<p class="tc-empty" style="margin-bottom:12px">Pick video, or just your voice if that feels easier. Up to 5 minutes.</p>' +
+      '<p class="tc-empty" style="margin-bottom:12px">Video or just your voice, up to 5 minutes.</p>' +
       windowLine(w) +
       '<div class="btn-row rec-row" style="margin-top:14px"><button class="btn btn-primary" type="button" data-rec="video"' + off + '>' + ICON.video + 'Record video</button>' +
       '<button class="btn btn-ghost" type="button" data-rec="audio"' + off + '>' + ICON.mic + 'Voice only</button>' +
@@ -162,6 +162,7 @@
     var tabs = [].slice.call(main.querySelectorAll('[data-tab]'));
     var show = function (k) {
       tab = k;
+      document.documentElement.classList.toggle('rec-fit', k === 'record'); // one screen, nothing to scroll
       tabs.forEach(function (b) {
         var on = b.dataset.tab === k;
         b.setAttribute('aria-selected', String(on));
