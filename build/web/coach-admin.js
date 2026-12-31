@@ -12,6 +12,7 @@
     mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
     up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>',
     user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+    go: '<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
     x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
     clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
@@ -462,16 +463,22 @@
   // A take that isn't sent yet would be lost by moving to someone else.
   function takeOpen() { var a = document.getElementById('recArea'); return !!(a && a.querySelector('.cr-rec, #keep')); }
 
-  // Each attendee has two parts: Record (#t=1), which opens first, and History
-  // (#t=1/history) with their sessions, progress, talks and details. Opened
-  // from a session (#s=5/t=1) it's the other way round: their talks from that
-  // session first, and Record at #s=5/t=1/record.
-  var PERSON = /^#(?:s=(\d+)\/)?t=(\d+)(\/history|\/record)?$/;
+  // Each attendee has two parts. Record (#t=1) opens first. History
+  // (#t=1/history) is a list: all sessions, then each one they came to. Each
+  // opens their ratings, progress and talks from it (#t=1/all, #t=1/s=5; s=0
+  // is talks outside any session). Coming from a session's own page
+  // (#s=5/t=1), that session shows first, and Record is #s=5/t=1/record.
+  var PERSON = /^#(?:s=(\d+)\/)?t=(\d+)(?:\/(history|record|all|s=\d+))?$/;
   function where() { return location.hash.match(PERSON) || []; }
   function inSession() { return where()[1] || ''; }
-  function part() { return (inSession() ? where()[3] === '/record' : where()[3] !== '/history') ? 'record' : 'history'; }
-  function link(id, p, sid) {
-    sid = sid === undefined ? inSession() : sid;
+  function part() { var sub = where()[3]; return sub === 'record' || (!sub && !inSession()) ? 'record' : 'history'; }
+  // What History shows: 'list', 'all', or one session's id.
+  function view() {
+    var sub = where()[3];
+    return sub === 'all' ? 'all' : sub && sub.indexOf('s=') === 0 ? sub.slice(2) : sub === 'history' ? 'list' : inSession() || 'list';
+  }
+  function link(id, p) {
+    var sid = inSession();
     return sid ? '#s=' + sid + '/t=' + id + (p === 'record' ? '/record' : '') : '#t=' + id + (p === 'history' ? '/history' : '');
   }
   // Who to switch between: everyone, or who came to this session.
@@ -502,32 +509,52 @@
     if (sid) setSession(sid);
     histCount(t);
     sessionPicks(t);
-    onlySession();
+    showTalks();
+    if (view() !== lastView) window.scrollTo(0, 0);
+    lastView = view();
   }
-  // Their sessions, newest first: tap one to see only that one.
+  var lastView = '';
+  // The top of History: the list of sessions, or the one that's open.
   function sessionPicks(t) {
-    var box = document.getElementById('hSess'), sid = inSession();
+    var box = document.getElementById('hSess'), v = view();
     if (!box) return;
+    if (v !== 'list') {
+      var x = sessionById(v);
+      box.innerHTML = '<div class="tc-open"><a class="tc-back" href="#t=' + t.id + '/history">' + ICON.back + esc(t.firstName) + '\'s sessions</a>' +
+        '<h2>' + (v === 'all' ? 'All sessions' : x ? esc(x.title) : 'No session') + '</h2>' + (x ? '<p>' + esc(day(x.heldOn)) + '</p>' : '') + '</div>';
+      return;
+    }
+    var row = function (sub, icon, title, small, wait) {
+      return '<li><a class="tc-go" href="#t=' + t.id + '/' + sub + '"><span class="k">' + icon + '</span><span class="t"><b>' + title + '</b><small>' + small + '</small>' +
+        (wait ? '<span class="chip wait">' + wait + ' to review</span>' : '') + '</span>' + ICON.go + '</a></li>';
+    };
     var came = (data.sessions || []).filter(function (x) { return at(t, x.id); });
-    var pill = function (href, on, a, b) { return '<a href="' + href + '"' + (on ? ' aria-current="true"' : '') + '><b>' + a + '</b><small>' + b + '</small></a>'; };
-    box.innerHTML = '<div class="tc-picks">' + pill(link(t.id, 'history', ''), !sid, 'All sessions', talks(t.recordings || 0)) + came.map(function (x) {
-      var n = at(t, x.id).talks;
-      return pill(link(t.id, 'history', x.id), sid === String(x.id), esc(x.title), esc(day(x.heldOn)) + ' · ' + (n ? talks(n) : 'no talk'));
-    }).join('') + '</div>' +
-      (sid ? '' : picker({ id: 'addSess', label: 'Add ' + t.firstName + ' to a session', hideLabel: true, none: '+ Add ' + t.firstName + ' to a session', skip: function (x) { return at(t, x.id); } }));
-    var cur = box.querySelector('[aria-current]');
-    if (cur) cur.parentNode.scrollLeft = cur.offsetLeft - cur.parentNode.offsetLeft - 20;
+    var loose = (t.recordings || 0) - came.reduce(function (n, x) { return n + at(t, x.id).talks; }, 0);
+    box.innerHTML = '<div class="card"><ul class="tc-list" id="hList">' + row('all', T.ICON.said, 'All sessions', talks(t.recordings || 0) + ' together', t.toReview) + came.map(function (x) {
+      var a = at(t, x.id);
+      return row('s=' + x.id, T.ICON.day, esc(x.title), esc(day(x.heldOn)) + ' · ' + (a.talks ? talks(a.talks) : 'no talk yet'), a.toReview);
+    }).join('') + (loose > 0 && came.length ? row('s=0', ICON.mic, 'No session', talks(loose)) : '') + '</ul></div>' +
+      picker({ id: 'addSess', label: 'Add ' + t.firstName + ' to a session', hideLabel: true, none: '+ Add ' + t.firstName + ' to a session', skip: function (x) { return at(t, x.id); } });
   }
-  // Within a session, only its talks: no overall progress or details.
-  function onlySession() {
-    var sid = inSession(), shownCards = 0;
-    ['prog', 'hInfo'].forEach(function (k) { document.getElementById(k).hidden = !!sid; });
+  // Under it: the talks and progress of what's open. The list has neither.
+  var recsNow = []; // this attendee's talks
+  function showTalks() {
+    var v = view(), list = v === 'list', count = 0;
+    var mine = function (sess) { return v === 'all' || String(sess || 0) === v; };
+    document.getElementById('hInfo').hidden = !list;
+    ['hTalks', 'recList'].forEach(function (k) { document.getElementById(k).hidden = list; });
     document.querySelectorAll('#recList .tc-talk').forEach(function (d) {
-      d.hidden = !!sid && d.dataset.sess !== sid;
-      if (d.hidden) d.querySelectorAll('video, audio').forEach(function (m) { m.pause(); }); else shownCards++;
+      d.hidden = list || !mine(d.dataset.sess);
+      if (d.hidden) d.querySelectorAll('video, audio').forEach(function (m) { m.pause(); }); else count++;
     });
     var none = document.getElementById('noTalks');
-    if (none) none.hidden = shownCards > 0;
+    if (none) none.hidden = count > 0;
+    if (none && !list) document.getElementById('hTalks').hidden = !count;
+    var scored = recsNow.filter(function (x) { return x.score && mine(x.sessionId); }), prog = document.getElementById('prog'), t = trainee(where()[2]);
+    prog.hidden = list || !scored.length;
+    if (!prog.hidden) window.CoachProgress.render(prog, scored.map(function (x) {
+      return Object.assign({}, x.score, { label: T.title(x), coachScore: x.coachScore });
+    }).reverse(), { coach: true, name: t ? t.firstName : '' });
   }
   function histCount(t) {
     var el = document.getElementById('histCount');
@@ -549,6 +576,7 @@
     main.querySelector('.tc-side').innerHTML = sideList(id);
     var pane = document.getElementById('pane');
     pane.dataset.id = id;
+    recsNow = [];
     pane.innerHTML = '<div class="tc-switch"><a class="tc-back" href="#"></a><select class="tc-sel" id="pick" aria-label="Attendee"></select></div>' +
       '<h1 class="page-title tc-name">' + esc(name(t)) + '</h1>' +
       '<nav class="tc-tabs two" aria-label="' + esc(name(t)) + '"><a data-part="record" href="#">' + ICON.mic + '<span>Record</span></a>' +
@@ -565,13 +593,13 @@
       '<div class="card" id="acct"></div></div>' +
       // History
       '<div class="stack" id="pHist" hidden><div class="stack" id="hSess"></div><div id="prog"></div>' +
-      '<h2 class="tc-group">Talks and AI feedback</h2>' +
+      '<h2 class="tc-group" id="hTalks">Talks</h2>' +
       '<div class="stack" id="recList"><div class="card center"><span class="tc-spin" style="display:inline-block"></span></div></div>' +
-      '<div id="hInfo"><h2 class="tc-group" style="margin-bottom:16px">Details</h2>' +
-      '<div class="card"><div class="tc-meta" id="acctInfo"></div><div class="tc-two"><label class="tc-field"><span>First name</span><input class="tc-in" id="efn" value="' + esc(t.firstName) + '"></label>' +
+      '<details class="card tc-more" id="hInfo"><summary><h2>Name and account</h2></summary>' +
+      '<div><div class="tc-meta" id="acctInfo"></div><div class="tc-two"><label class="tc-field"><span>First name</span><input class="tc-in" id="efn" value="' + esc(t.firstName) + '"></label>' +
       '<label class="tc-field"><span>Last name</span><input class="tc-in" id="eln" value="' + esc(t.lastName || '') + '"></label></div>' +
       '<div class="btn-row" style="justify-content:space-between;margin-top:14px"><button class="btn btn-primary btn-sm" type="button" id="save">Save</button>' +
-      '<button class="btn btn-danger btn-sm" type="button" id="del">Delete attendee</button></div></div></div></div>';
+      '<button class="btn btn-danger btn-sm" type="button" id="del">Delete attendee</button></div></div></details></div>';
     showPart(id);
     on.addSess = function (v) {
       if (v) attend(v, { traineeId: t.id }).then(function () { if (onPage(t.id)) sessionPicks(t); });
@@ -793,11 +821,9 @@
       el.querySelectorAll('details[open]').forEach(function (d) { opened[d.dataset.id] = true; });
       el.innerHTML = recs.map(function (x) { return talkCard(x, opened[x.id]); }).join('') +
         '<div class="card" id="noTalks"><p class="tc-empty" style="margin:0">No talks yet. Add the first one under Record.</p></div>';
-      onlySession();
+      recsNow = recs;
+      showTalks();
       shown = sig;
-      window.CoachProgress.render(document.getElementById('prog'), recs.filter(function (x) { return x.score; }).map(function (x) {
-        return Object.assign({}, x.score, { label: T.title(x), coachScore: x.coachScore });
-      }).reverse(), { coach: true, name: t ? t.firstName : '' });
       var side = main.querySelector('.tc-side');
       if (side) side.innerHTML = sideList(id);
     });
@@ -964,7 +990,7 @@
   function render() {
     var m;
     if ((m = location.hash.match(PERSON))) {
-      if (m[1] && !sessionById(m[1])) { location.hash = '#t=' + m[2] + '/history'; return; }
+      if ((m[1] && !sessionById(m[1])) || (m[3] && m[3].indexOf('s=') === 0 && m[3] !== 's=0' && !sessionById(m[3].slice(2)))) { location.hash = '#t=' + m[2] + '/history'; return; }
       if (onPage(m[2])) return showPart(m[2]);
       return traineeView(m[2]);
     }

@@ -25,7 +25,9 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { background: var(--page); -webkit-text-size-adjust: 100%; }
-body { margin: 0; min-height: 100vh; background: var(--page); color: var(--text); font: 16px/1.55 var(--body); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+/* 100svh is the screen with the browser's bars showing: 100vh is taller than
+   that on phones, and made every short page scroll. */
+body { margin: 0; min-height: 100vh; min-height: 100svh; background: var(--page); color: var(--text); font: 16px/1.55 var(--body); -webkit-font-smoothing: antialiased; overflow-x: clip; }
 h1, h2, h3 { font-family: var(--head); color: var(--ink); margin: 0; letter-spacing: -.01em; }
 a { color: inherit; }
 button { font: inherit; color: inherit; }
@@ -67,6 +69,7 @@ svg.i { width: 1em; height: 1em; flex: none; }
 .tabbar a[aria-current="page"] .ti { background: var(--soft); }
 .tabbar a:active .ti { transform: scale(.9); }
 body.has-tabbar { padding-bottom: calc(env(safe-area-inset-bottom) + 74px); }
+@media (max-width: 699px) { body.has-tabbar .wrap { padding-bottom: 16px; } }
 body:has(.stage) .tabbar { display: none; }
 @media (min-width: 700px) { .tabbar { display: none; } body.has-tabbar { padding-bottom: 0; } }
 @media (max-width: 699px) { .hbtn.hhome, .app-header .hbtn.acct { display: none; } }

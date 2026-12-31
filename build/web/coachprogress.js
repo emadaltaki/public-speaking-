@@ -100,7 +100,7 @@
     }
     var key = 'score';
     el.innerHTML = '<div class="card pg"><div class="tc-h"><h2>' + esc(title) + '</h2><span class="chip muted">' + list.length + ' talk' + (list.length === 1 ? '' : 's') + '</span></div>' +
-      '<p class="pg-about">Every talk on its own, oldest to newest. Not an average.</p><div class="pg-pick" role="group" aria-label="What to show">' + Object.keys(METRICS).map(function (k) { return '<button type="button" data-pg="' + k + '">' + METRICS[k].tab + '</button>'; }).join('') + '</div>' +
+      (list.length > 1 ? '<p class="pg-about">Every talk on its own, oldest to newest. Not an average.</p>' : '') + '<div class="pg-pick" role="group" aria-label="What to show">' + Object.keys(METRICS).map(function (k) { return '<button type="button" data-pg="' + k + '">' + METRICS[k].tab + '</button>'; }).join('') + '</div>' +
       '<div class="pg-body" aria-live="polite"></div>' + skills(list) + '</div>';
     var body = el.querySelector('.pg-body');
     var draw = function () {
