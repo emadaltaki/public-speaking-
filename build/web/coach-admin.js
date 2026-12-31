@@ -141,31 +141,59 @@
   }
 
   // ------------------------------------------------------------ attendee
+  // Everyone, to switch between: a list on the left, or a menu on phones.
+  function sideList(id) {
+    return '<a class="tc-back" href="#" style="padding-top:0">' + ICON.back + 'Coach admin</a><h2 style="font-size:17px;margin:6px 0 8px 8px">Attendees</h2><ul class="tc-list">' + (data.trainees || []).map(function (x) {
+      return '<li><a class="tc-item" href="#t=' + x.id + '"' + (String(x.id) === String(id) ? ' aria-current="true"' : '') + '><span class="k">' + ICON.user + '</span><span class="t"><b>' + esc(name(x)) + '</b><small>' +
+        (x.toReview ? x.toReview + ' to review' : x.recordings ? x.recordings + ' talk' + (x.recordings === 1 ? '' : 's') : 'No talks yet') + '</small></span></a></li>';
+    }).join('') + '</ul>';
+  }
+  // A take that isn't sent yet would be lost by moving to someone else.
+  function takeOpen() { var a = document.getElementById('recArea'); return !!(a && a.querySelector('.cr-rec, #keep')); }
+
   function traineeView(id) {
     var t = trainee(id);
     if (!t) { location.hash = ''; return; }
     var sess = session();
-    main.innerHTML = '<a class="tc-back" href="#">' + ICON.back + 'All attendees</a>' +
-      '<div><h1 class="page-title" style="font-size:28px">' + esc(name(t)) + '</h1>' +
-      '<div class="tc-meta">' + (t.linked ? '<span class="chip ok">Account linked</span>' + esc(t.email || '') : '<span class="chip muted">No account yet</span>') + '</div></div>' +
-      // Recording
-      '<div class="card tc-rec" id="recCard"><div class="tc-h"><h2>Record a talk</h2></div>' +
-      '<p class="tc-empty" style="margin-bottom:10px">' + (sess ? 'Goes into <b>' + esc(sess.title) + '</b> (' + esc(sess.heldOn) + ').' : 'No session picked: pick one on the first screen to group talks by session.') + '</p>' +
+    shown = null;
+    if (!main.querySelector('.tc-split')) {
+      main.innerHTML = '<div class="tc-split"><aside class="card tc-side"></aside><div class="stack" id="pane"></div></div>';
+      main.querySelector('.tc-side').addEventListener('click', function (e) {
+        if (e.target.closest('a') && takeOpen()) { e.preventDefault(); S.toast('Send or cancel this recording first.'); }
+      });
+    }
+    main.querySelector('.tc-side').innerHTML = sideList(id);
+    document.getElementById('pane').innerHTML = '<div class="tc-switch"><a class="tc-back" href="#">' + ICON.back + 'Coach admin</a>' +
+      '<label class="tc-field" style="margin-top:0"><span>Attendee</span><select class="tc-sel" id="pick">' + (data.trainees || []).map(function (x) {
+        return '<option value="' + x.id + '"' + (x === t ? ' selected' : '') + '>' + esc(name(x)) + (x.toReview ? ' (' + x.toReview + ' to review)' : '') + '</option>';
+      }).join('') + '</select></label></div>' +
+      '<div><h1 class="page-title" style="font-size:28px;margin-top:0">' + esc(name(t)) + '</h1>' +
+      '<div class="tc-meta">' + (t.linked ? '<span class="chip ok">Account linked</span>' + esc(t.email || '') : '<span class="chip muted">No account yet</span>') + '</div>' +
+      '<button class="btn btn-primary btn-sm" type="button" id="toRec" style="margin-top:12px">' + ICON.up + 'Add a recording</button></div>' +
+      '<div id="prog"></div>' +
+      '<h2 class="tc-group">Talks and AI feedback</h2>' +
+      '<div class="stack" id="recList"><div class="card center"><span class="tc-spin" style="display:inline-block"></span></div></div>' +
+      '<h2 class="tc-group">Add a recording</h2>' +
+      '<div class="card tc-rec" id="recCard">' +
+      '<p class="tc-empty" style="margin:0 0 10px">' + (sess ? 'Goes into <b>' + esc(sess.title) + '</b> (' + esc(sess.heldOn) + ').' : 'No session picked: pick one in Coach admin to group talks by session.') + '</p>' +
       '<label class="tc-field" style="margin-top:0"><span>Topic (optional)</span><input class="tc-in" id="topic" placeholder="What the talk is about"></label>' +
       (t.consentAt ? '' : '<label class="tc-check"><input type="checkbox" id="consentNow"> Agreed to be recorded</label>') +
       '<div class="btn-row rec-row" style="margin-top:14px"><button class="btn btn-primary" type="button" data-rec="video">' + ICON.video + 'Record video</button>' +
       '<button class="btn btn-ghost" type="button" data-rec="audio">' + ICON.mic + 'Voice only</button>' +
       '<button class="btn btn-ghost" type="button" data-rec="file">' + ICON.up + 'Upload a file</button></div>' +
       '<div id="recArea"></div><div id="upList"></div></div>' +
-      // Recordings
-      '<div class="card"><div class="tc-h"><h2>Talks</h2></div><div id="recList"><span class="tc-spin" style="display:inline-block"></span></div></div>' +
-      // Account
+      '<h2 class="tc-group">Their account</h2>' +
       '<div class="card" id="acct"></div>' +
       '<div class="card"><h2 style="font-size:19px">Details</h2><div class="tc-two"><label class="tc-field"><span>First name</span><input class="tc-in" id="efn" value="' + esc(t.firstName) + '"></label>' +
       '<label class="tc-field"><span>Last name</span><input class="tc-in" id="eln" value="' + esc(t.lastName || '') + '"></label></div>' +
       '<label class="tc-check"><input type="checkbox" id="econsent"' + (t.consentAt ? ' checked' : '') + '> Agreed to be recorded</label>' +
       '<div class="btn-row" style="justify-content:space-between;margin-top:14px"><button class="btn btn-primary btn-sm" type="button" id="save">Save</button>' +
       '<button class="btn btn-danger btn-sm" type="button" id="del">Delete attendee</button></div></div>';
+    document.getElementById('toRec').addEventListener('click', function () { document.getElementById('recCard').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+    document.getElementById('pick').addEventListener('change', function () {
+      if (takeOpen()) { this.value = t.id; S.toast('Send or cancel this recording first.'); return; }
+      location.hash = '#t=' + this.value;
+    });
     renderAccount(t);
     renderUploads(t.id);
     bindRecorder(t);
@@ -338,24 +366,53 @@
     }).join('');
   }
 
+  // One talk: play it, the AI's numbers and the feedback, in one place.
+  function talkCard(x, title, open) {
+    var fb = x.feedback || {}, sc = x.score;
+    var list = function (head, dot, items) { return items && items.length ? '<h3><span class="dot ' + dot + '"></span>' + head + '</h3><ul>' + items.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>' : ''; };
+    var ready = x.status === 'review' || x.status === 'shared';
+    return '<details class="card tc-talk" data-id="' + x.id + '"' + (open ? ' open' : '') + '><summary><span class="k">' + (x.kind === 'audio' ? ICON.mic : ICON.video) + '</span>' +
+      '<span class="t"><b>' + esc(title) + '</b><small>' + esc(dateLabel(x.createdAt)) + (x.durationSeconds ? ' · ' + R.fmt(x.durationSeconds) : '') + (sc ? ' · ' + sc.overall + '/10' : '') + (x.uploadedBy === 'trainee' ? ' · from their phone' : '') + '</small></span>' + statusChip(x) + '</summary>' +
+      '<div class="in stack">' +
+      (x.playUrl ? '<div class="tc-player' + (x.kind === 'audio' ? ' audio' : '') + '">' + (x.kind === 'audio'
+        ? '<div class="voice-card">' + ICON.mic + '<b>Voice only</b></div><audio controls preload="none" src="' + esc(x.playUrl) + '"></audio>'
+        : '<video controls playsinline preload="' + (open ? 'metadata' : 'none') + '" src="' + esc(x.playUrl) + '"></video>') + '</div>' : '') +
+      (sc ? '<div class="tc-scores"><div class="s"><b>' + sc.overall + '/10</b><span>Overall voice</span></div><div class="s"><b>' + sc.wordsPerMinute + '</b><span>Words per minute</span></div><div class="s"><b>' + sc.fillerCount + '</b><span>Filler words</span></div></div>' : '') +
+      (ready ? '<div class="tc-fb">' + list('What went well', '', fb.wentWell) + list('What to work on', 'work', fb.workOn) + (fb.nextStep ? '<h3><span class="dot next"></span>Next step</h3><p>' + esc(fb.nextStep) + '</p>' : '') + '</div>' : '') +
+      (x.coachNote ? '<div class="tc-note"><b>Your note</b>' + esc(x.coachNote).replace(/\n/g, '<br>') + '</div>' : '') +
+      (ready ? '' : '<p class="tc-empty">' + (x.status === 'failed' ? esc(x.error || 'The AI could not review this talk.') : x.status === 'uploading' ? 'Waiting for the upload to finish.' : 'The AI is listening. This takes about a minute.') + '</p>') +
+      '<div class="btn-row" style="justify-content:flex-start"><a class="btn btn-sm ' + (x.status === 'shared' ? 'btn-ghost' : 'btn-primary') + '" href="#r=' + x.id + '">' +
+      (x.status === 'review' ? 'Review and share' : x.status === 'shared' ? 'Edit feedback' : 'Open') + '</a></div></div></details>';
+  }
+
+  var shown = null; // what the talks list shows now, so a refresh that changes nothing leaves it alone
   function loadRecordings(id) {
     return S.api('/v1/admin/coach/trainees/' + id + '/recordings').then(function (r) {
       var el = document.getElementById('recList');
       if (!el || location.hash !== '#t=' + id) return;
-      if (!r || r.status !== 200) { el.innerHTML = '<p class="tc-empty">Couldn\'t load the talks.</p>'; return; }
+      if (!r || r.status !== 200) { if (shown === null) el.innerHTML = '<div class="card"><p class="tc-empty">Couldn\'t load the talks.</p></div>'; return; }
       var t = trainee(id);
       if (t) Object.assign(t, r.body.trainee);
-      var titles = {};
-      (data.sessions || []).forEach(function (s) { titles[s.id] = s.title; });
       var recs = r.body.recordings;
-      el.innerHTML = recs.length ? '<ul class="tc-list">' + recs.map(function (x) {
-        return '<li><a class="tc-item" href="#r=' + x.id + '"><span class="k">' + (x.kind === 'audio' ? ICON.mic : ICON.video) + '</span>' +
-          '<span class="t"><b>' + esc((x.sessionId && titles[x.sessionId]) || x.topic || (x.kind === 'audio' ? 'Voice recording' : 'Video')) + '</b>' +
-          '<small>' + esc(dateLabel(x.createdAt)) + (x.durationSeconds ? ' · ' + R.fmt(x.durationSeconds) : '') + (x.uploadedBy === 'trainee' ? ' · from their phone' : '') + '</small></span>' +
-          statusChip(x) + '</a></li>';
-      }).join('') + '</ul>' : '<p class="tc-empty">No talks yet.</p>';
       // Keep the list fresh while the AI works.
       if (recs.some(function (x) { return x.status === 'analysing' || x.status === 'uploading'; })) refreshList(id, 8000);
+      var sig = JSON.stringify(recs.map(function (x) { return [x.id, x.status]; }));
+      if (sig === shown) return;
+      // Don't cut off a talk that's playing.
+      if (Array.prototype.some.call(el.querySelectorAll('video, audio'), function (m) { return !m.paused; })) { refreshList(id, 8000); return; }
+      var titles = {};
+      (data.sessions || []).forEach(function (s) { titles[s.id] = s.title; });
+      var title = function (x) { return x.topic || (x.sessionId && titles[x.sessionId]) || (x.kind === 'audio' ? 'Voice recording' : 'Video'); };
+      var opened = {};
+      el.querySelectorAll('details[open]').forEach(function (d) { opened[d.dataset.id] = true; });
+      el.innerHTML = recs.length ? recs.map(function (x, i) { return talkCard(x, title(x), shown === null ? i === 0 : opened[x.id]); }).join('')
+        : '<div class="card"><p class="tc-empty" style="margin:0">No talks yet. Record or upload the first one below.</p></div>';
+      shown = sig;
+      window.CoachProgress.render(document.getElementById('prog'), recs.filter(function (x) { return x.score; }).map(function (x) {
+        return Object.assign({}, x.score, { label: title(x) });
+      }).reverse(), { coach: true });
+      var side = main.querySelector('.tc-side');
+      if (side) side.innerHTML = sideList(id);
     });
   }
   var refreshTimer = null;

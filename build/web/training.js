@@ -110,34 +110,10 @@
       '<div id="recArea"></div></div>';
   }
 
-  function progressCard() {
-    var p = state.progress || [];
-    if (!p.length) return '<div class="card"><h2 class="tc-title">Your progress</h2><p class="tc-empty">Your score, pace and filler words show up here after your coach shares your first feedback.</p></div>';
-    var first = p[0], last = p[p.length - 1];
-    var chart = '';
-    if (p.length >= 2) {
-      var W = 320, H = 130, pad = 22;
-      var xs = function (i) { return pad + (W - pad * 2) * (i / (p.length - 1)); };
-      var maxF = Math.max(5, Math.max.apply(null, p.map(function (x) { return x.fillerCount; })));
-      var ys = function (v) { return H - pad - (H - pad * 2) * (v / 10); };
-      var yf = function (v) { return H - pad - (H - pad * 2) * (v / maxF); };
-      var line = function (f) { return p.map(function (x, i) { return (i ? 'L' : 'M') + xs(i).toFixed(1) + ' ' + f(x).toFixed(1); }).join(' '); };
-      chart = '<svg class="tc-chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Your overall score and filler words in each session">' +
-        [0, 5, 10].map(function (v) { return '<line class="grid" x1="' + pad + '" x2="' + (W - pad) + '" y1="' + ys(v) + '" y2="' + ys(v) + '"/><text x="2" y="' + (ys(v) + 4) + '">' + v + '</text>'; }).join('') +
-        '<path class="line" d="' + line(function (x) { return ys(x.overall); }) + '"/>' +
-        '<path class="line b" d="' + line(function (x) { return yf(x.fillerCount); }) + '"/>' +
-        p.map(function (x, i) { return '<circle class="pt" r="4" cx="' + xs(i) + '" cy="' + ys(x.overall) + '"/><circle class="pt b" r="4" cx="' + xs(i) + '" cy="' + yf(x.fillerCount) + '"/><text class="val" x="' + xs(i) + '" y="' + (yf(x.fillerCount) - 8) + '">' + x.fillerCount + '</text>'; }).join('') +
-        '</svg><div class="tc-legend"><span><i></i>Overall score (out of 10)</span><span><i class="b"></i>Filler words</span></div>';
-    }
-    var delta = function (label, a, b, lowerBetter, unit) {
-      var d = b - a, cls = d === 0 || lowerBetter === null ? '' : ((d < 0) === lowerBetter ? 'up' : 'down');
-      return '<div class="d"><small>' + esc(label) + '</small><b>' + b + (unit || '') + '</b>' +
-        (p.length > 1 && d !== 0 ? '<em class="' + cls + '">' + (d > 0 ? '+' : '') + d + ' since first</em>' : '') + '</div>';
-    };
-    return '<div class="card"><div class="tc-h"><h2>Your progress</h2><span class="chip muted">' + p.length + ' talk' + (p.length === 1 ? '' : 's') + '</span></div>' + chart +
-      '<div class="tc-delta">' + delta('Overall score', first.overall, last.overall, false, '/10') +
-      delta('Filler words', first.fillerCount, last.fillerCount, true) +
-      delta('Words per minute', first.wordsPerMinute, last.wordsPerMinute, null) + '</div></div>';
+  function progressList() {
+    var titles = {};
+    (state.recordings || []).forEach(function (r) { titles[r.id] = r.sessionTitle || r.topic || ''; });
+    return (state.progress || []).map(function (p) { return Object.assign({ label: titles[p.id] }, p); });
   }
 
   function listCard() {
@@ -166,7 +142,7 @@
       '<div class="tc-tabs" role="tablist" aria-label="Training with a coach">' +
       btn('talks', ICON.video, 'Talks', n ? '<em>' + n + '</em>' : '') + btn('progress', ICON.chart, 'Progress') +
       btn('record', ICON.mic, 'Record', open ? '<i class="live" title="Recording is open"></i>' : '') + '</div>' +
-      '<div>' + panel('talks', listCard()) + panel('progress', progressCard()) + panel('record', recordCard() || requestCard()) + '</div>';
+      '<div>' + panel('talks', listCard()) + panel('progress', '') + panel('record', recordCard() || requestCard()) + '</div>';
     var tabs = [].slice.call(main.querySelectorAll('[data-tab]'));
     var show = function (k) {
       tab = k;
@@ -187,6 +163,7 @@
         next.focus();
       });
     });
+    window.CoachProgress.render(document.getElementById('p-progress'), progressList());
     show(tab);
     bindRecord();
     bindRequest();
