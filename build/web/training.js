@@ -251,8 +251,7 @@
       return;
     }
     var url = URL.createObjectURL(take.blob);
-    area.innerHTML = '<div class="tc-player' + (take.kind === 'audio' ? ' audio' : '') + '" style="margin-top:12px">' +
-      (take.kind === 'audio' ? '<div class="voice-card">' + ICON.mic + '<b>Your voice</b></div><audio controls src="' + url + '"></audio>' : '<video controls playsinline src="' + url + '"></video>') + '</div>' +
+    area.innerHTML = (take.kind === 'audio' ? T.voice(url, take.duration) : '<div class="tc-player" style="margin-top:12px"><video controls playsinline src="' + url + '"></video></div>') +
       '<div class="btn-row" style="justify-content:flex-start;margin-top:12px"><button class="btn btn-primary" type="button" id="sendIt">Send to my coach</button>' +
       '<button class="btn btn-ghost" type="button" id="redo">Record again</button></div><div id="sendState"></div>';
     document.getElementById('redo').addEventListener('click', function () { URL.revokeObjectURL(url); area.innerHTML = ''; card.querySelector('.btn-row').hidden = false; });
@@ -298,9 +297,7 @@
       var player = function (listen) {
         if (!t.playUrl) return '<div class="tc-player audio"><div class="voice-card">' + ICON.clock + '<b>Still uploading...</b></div></div>';
         if (isVideo && !listen) return '<div class="tc-player"><video controls playsinline preload="metadata" src="' + esc(t.playUrl) + '"></video></div>';
-        return '<div class="tc-player audio"><div class="voice-card"><span class="wave">' +
-          [14, 26, 18, 32, 22, 12, 28, 20, 34, 16, 24, 30, 14].map(function (h) { return '<i style="height:' + h + 'px"></i>'; }).join('') +
-          '</span><b>' + (isVideo ? 'Listening only' : 'Your voice') + '</b></div><audio controls preload="metadata" src="' + esc(t.playUrl) + '"></audio></div>';
+        return T.voice(t.playUrl, t.durationSeconds);
       };
       var feedback;
       if (t.status === 'shared' && t.feedback) feedback = T.feedback(t);

@@ -452,8 +452,7 @@
         return;
       }
       var url = URL.createObjectURL(take.blob);
-      area.innerHTML = '<div class="tc-player' + (take.kind === 'audio' ? ' audio' : '') + '" style="margin-top:12px">' +
-        (take.kind === 'audio' ? '<div class="voice-card">' + ICON.mic + '<b>Voice only</b></div><audio controls src="' + url + '"></audio>' : '<video controls playsinline src="' + url + '"></video>') + '</div>' +
+      area.innerHTML = '<div style="margin-top:12px">' + (take.kind === 'audio' ? T.voice(url, take.duration) : '<div class="tc-player"><video controls playsinline src="' + url + '"></video></div>') + '</div>' +
         '<div class="btn-row" style="justify-content:flex-start;margin-top:12px"><button class="btn btn-primary" type="button" id="keep">Keep and send to AI</button>' +
         '<button class="btn btn-ghost" type="button" id="redo">Record again</button></div>';
       document.getElementById('redo').addEventListener('click', function () { URL.revokeObjectURL(url); area.innerHTML = ''; row.hidden = false; });
@@ -516,9 +515,8 @@
     return '<details class="card tc-talk" data-id="' + x.id + '"' + (open ? ' open' : '') + '>' +
       T.summary(x, statusChip(x), x.uploadedBy === 'trainee' ? 'from their phone' : '') +
       '<div class="in stack">' +
-      (x.playUrl ? '<div class="tc-player' + (x.kind === 'audio' ? ' audio' : '') + '">' + (x.kind === 'audio'
-        ? '<div class="voice-card">' + ICON.mic + '<b>Voice only</b></div><audio controls preload="none" src="' + esc(x.playUrl) + '"></audio>'
-        : '<video controls playsinline preload="none" src="' + esc(x.playUrl) + '"></video>') + '</div>' : '') +
+      (!x.playUrl ? '' : x.kind === 'audio' ? T.voice(x.playUrl, x.durationSeconds, 'none')
+        : '<div class="tc-player"><video controls playsinline preload="none" src="' + esc(x.playUrl) + '"></video></div>') +
       (ready ? T.feedback(x, true) : '<p class="tc-empty">' + (x.status === 'failed' ? esc(x.error || 'The AI could not review this talk.') : x.status === 'uploading' ? 'Waiting for the upload to finish.' : 'The AI is listening. This takes about a minute.') + '</p>') +
       '<div class="btn-row" style="justify-content:flex-start"><a class="btn btn-sm ' + (x.status === 'shared' ? 'btn-ghost' : 'btn-primary') + '" href="#r=' + x.id + '">' +
       (x.status === 'review' ? 'Review and share' : x.status === 'shared' ? 'Edit feedback' : 'Open') + '</a></div></div></details>';
@@ -568,9 +566,8 @@
       if (!r || r.status !== 200) { main.innerHTML = '<a class="tc-back" href="#">' + ICON.back + 'Back</a><div class="card"><p class="tc-empty">Couldn\'t open this talk.</p></div>'; return; }
       var rec = r.body;
       var back = '<a class="tc-back" href="#t=' + rec.traineeId + '/history">' + ICON.back + esc(rec.traineeName || 'Attendee') + '</a>';
-      var player = rec.playUrl ? '<div class="tc-player' + (rec.kind === 'audio' ? ' audio' : '') + '">' +
-        (rec.kind === 'audio' ? '<div class="voice-card">' + ICON.mic + '<b>Voice only</b></div><audio controls preload="metadata" src="' + esc(rec.playUrl) + '"></audio>'
-          : '<video controls playsinline preload="metadata" src="' + esc(rec.playUrl) + '"></video>') + '</div>' : '';
+      var player = !rec.playUrl ? '' : rec.kind === 'audio' ? T.voice(rec.playUrl, rec.durationSeconds)
+        : '<div class="tc-player"><video controls playsinline preload="metadata" src="' + esc(rec.playUrl) + '"></video></div>';
       var head = back + '<div><h1 class="page-title" style="font-size:26px">' + esc(rec.traineeName || 'Talk') + '</h1><div class="tc-meta">' +
         esc(dateLabel(rec.createdAt)) + (rec.durationSeconds ? ' · ' + R.fmt(rec.durationSeconds) : '') + ' ' + statusChip(rec) + (rec.topic ? ' · ' + esc(rec.topic) : '') + '</div></div>' + player;
       var del = '<div class="btn-row" style="justify-content:flex-end"><button class="btn btn-danger btn-sm" type="button" id="delRec">Delete this talk</button></div>';

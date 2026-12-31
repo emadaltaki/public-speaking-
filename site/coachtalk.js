@@ -7,6 +7,7 @@
   function svg(d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
   var ICON = {
     play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4.4" height="14" rx="1.4"/><rect x="13.6" y="5" width="4.4" height="14" rx="1.4"/></svg>',
     mic: svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
     day: svg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
     clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
@@ -47,6 +48,61 @@
       (coach ? '' : '<div class="tc-soon">' + ICON.eye + '<span>AI feedback on your video (body language) is coming soon.</span></div>') + '</section>';
   }
 
+  // A voice recording: our own player, since each phone's built-in one has its
+  // own size. seconds is the length we saved; phones often can't tell it.
+  function voice(src, seconds, preload) {
+    var len = Math.max(0, seconds || 0);
+    return '<div class="vp" data-len="' + len + '"><button type="button" class="vp-btn" aria-label="Play">' + ICON.play + ICON.pause + '</button>' +
+      '<div class="vp-main"><input type="range" class="vp-bar" min="0" max="1000" value="0" step="1" aria-label="Position in the recording">' +
+      '<div class="vp-time"><span class="now">0:00</span><span class="len">' + (len ? R.fmt(len) : '') + '</span></div></div>' +
+      '<audio preload="' + (preload || 'metadata') + '" src="' + esc(src) + '"></audio></div>';
+  }
+  function vpLen(box, a) { return isFinite(a.duration) && a.duration > 0 ? a.duration : +box.dataset.len || 0; }
+  function vpShow(box) {
+    var a = box.querySelector('audio'), bar = box.querySelector('.vp-bar'), len = vpLen(box, a), at = Math.min(a.currentTime, len || a.currentTime);
+    var part = len ? Math.min(1, at / len) : 0;
+    if (!box.dataset.drag) bar.value = Math.round(part * 1000);
+    bar.style.setProperty('--p', bar.value / 10 + '%');
+    bar.setAttribute('aria-valuetext', R.fmt(at) + ' of ' + R.fmt(len));
+    box.querySelector('.now').textContent = R.fmt(at);
+    if (len) box.querySelector('.len').textContent = R.fmt(len);
+    box.classList.toggle('on', !a.paused);
+    box.querySelector('.vp-btn').setAttribute('aria-label', a.paused ? 'Play' : 'Pause');
+  }
+  ['play', 'pause', 'timeupdate', 'durationchange', 'seeked', 'ended'].forEach(function (ev) {
+    document.addEventListener(ev, function (e) {
+      var box = e.target.closest && e.target.closest('.vp');
+      if (!box) return;
+      if (ev === 'ended') e.target.currentTime = 0;
+      vpShow(box);
+    }, true);
+  });
+  document.addEventListener('error', function (e) {
+    var box = e.target.closest && e.target.closest('.vp');
+    if (box) box.querySelector('.vp-time').textContent = "Couldn't play this. Refresh the page and try again.";
+  }, true);
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.vp-btn');
+    if (!b) return;
+    var a = b.parentNode.querySelector('audio');
+    if (a.paused) { var p = a.play(); if (p && p.catch) p.catch(function () {}); } else a.pause();
+  });
+  document.addEventListener('input', function (e) {
+    if (!e.target.classList || !e.target.classList.contains('vp-bar')) return;
+    var box = e.target.closest('.vp'), a = box.querySelector('audio'), at = e.target.value / 1000 * vpLen(box, a);
+    box.dataset.drag = '1';
+    e.target.style.setProperty('--p', e.target.value / 10 + '%');
+    box.querySelector('.now').textContent = R.fmt(at);
+  });
+  document.addEventListener('change', function (e) {
+    if (!e.target.classList || !e.target.classList.contains('vp-bar')) return;
+    var box = e.target.closest('.vp'), a = box.querySelector('audio'), at = e.target.value / 1000 * vpLen(box, a);
+    delete box.dataset.drag;
+    // Not loaded yet: load it, then go there.
+    if (a.readyState) a.currentTime = at;
+    else { a.addEventListener('loadedmetadata', function () { a.currentTime = at; }, { once: true }); a.preload = 'metadata'; a.load(); }
+  });
+
   // Only one talk plays at a time, and closing a talk stops it.
   document.addEventListener('play', function (e) {
     document.querySelectorAll('.tc-talk video, .tc-talk audio').forEach(function (m) { if (m !== e.target) m.pause(); });
@@ -55,5 +111,5 @@
     if (e.target.matches && e.target.matches('.tc-talk') && !e.target.open) e.target.querySelectorAll('video, audio').forEach(function (m) { m.pause(); });
   }, true);
 
-  window.CoachTalk = { title: title, summary: summary, feedback: feedback, ICON: ICON };
+  window.CoachTalk = { title: title, summary: summary, feedback: feedback, voice: voice, ICON: ICON };
 })();
