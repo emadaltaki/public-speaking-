@@ -773,6 +773,8 @@
   // the cost question in index.html to bring them back.
   var SHOW_PRICES = false;
   if (!SHOW_PRICES) SESSIONS = SESSIONS.filter(function (x) { return !x.price; });
+  // With one kind of session there's nothing to choose: phones skip the question.
+  document.body.classList.toggle('one-session', SESSIONS.length === 1);
   var pickedSession = 'intro';
   var dd = $('sessionDd');
   var ddList = $('ddList');

@@ -1052,6 +1052,24 @@
     @media (max-width: 370px) { .brand span { font-size: 14.5px; } .hbtn { padding: 0 6px; } }
     /* Phone home: a short intro, and the main places in a tab bar that is always there. */
     .m-team, .m-ctas, .m-tabs, .m-back { display: none; }
+    .m-line { display: none; }
+    /* Booking on phones: straight to the day, nothing to read first. */
+    @media (max-width: 699px) {
+      #book .eyebrow, #book .next-steps, #bookForm > h3, #bookForm > .sub, #bookForm .step b, #bookForm .time svg { display: none; }
+      body.one-session #stepSession, body.one-session #sessionDd { display: none; }
+      #book .m-line { display: block; margin: 4px 0 0; color: var(--muted); font-size: 16px; }
+      #book .book-grid { margin-top: 16px; }
+      #book .book-card { padding: 16px; }
+      #bookForm .hosts-promise { margin: 0; padding: 0; background: none; border: 0; gap: 10px; }
+      #bookForm .hosts-promise b { font-size: 14.5px; }
+      #bookForm .hosts-promise small { font-size: 13px; }
+      #bookForm .hosts-promise img { width: 36px; height: 36px; }
+      #bookForm .step { margin: 16px 0 8px; }
+      #bookForm .time { padding: 10px 4px; }
+      #bookForm .field { margin-top: 10px; }
+      #bookForm .btn-primary { margin-top: 12px; }
+      #bookForm .note { text-align: center; }
+    }
     @media (max-width: 699px) {
       .hero .loc, .hero .how3, .hero .ctas, .hero .cta-note, .hero .try-game, .hero-photo { display: none; }
       .hero { padding: calc(var(--header-h) + 22px) 0 40px; min-height: calc(100svh - 84px - env(safe-area-inset-bottom)); display: flex; align-items: center; }
@@ -1412,6 +1430,7 @@
         <span class="eyebrow" data-t="eyebrowContact">Get in touch</span>
         <h2 class="s-title" data-t="bookHeadline">Book your free intro call</h2>
         <p class="s-intro" data-t="bookIntro">A free 20 minute video chat about your speaking goals. Pick a time that works for you and we'll get back to you to confirm.</p>
+        <p class="m-line" data-t="sIntroMeta">20 min video chat about your goals</p>
         <ol class="next-steps">
           <li><b>1</b><span><strong data-t="ns1t">You send this</strong><small data-t="ns1b">About a minute, no payment</small></span></li>
           <li><b>2</b><span><strong data-t="ns2t">We reply within 24 hours</strong><small data-t="ns2b">By email or text, from a real person</small></span></li>
