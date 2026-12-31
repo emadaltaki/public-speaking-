@@ -320,7 +320,10 @@
     // the account's details under speakupfearless.me).
     var me = null;
     try { me = JSON.parse(store('speakupfearless.me') || 'null'); } catch (_) {}
-    $('adminLink').hidden = !(user && me && me.uid === user.uid && me.isAdmin);
+    // The coach sees Coach admin instead of the attendee page.
+    var isAdmin = !!(user && me && me.uid === user.uid && me.isAdmin);
+    $('adminLink').hidden = !isAdmin;
+    $('trainingLink').hidden = isAdmin;
     var tabMe = $('tabMe');
     tabMe.href = user ? '/account' : '/login?next=%2F';
     tabMe.querySelector('.tab-me-label').textContent = user ? t('tabMe') : t('signIn');

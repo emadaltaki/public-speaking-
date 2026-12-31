@@ -504,8 +504,9 @@
       '<nav class="hnav" aria-label="' + esc(t('mainNav')) + '"><a href="/games"' + cur('games') + '>' + esc(t('tabGames')) + '</a>' +
       '<a href="/games/speech-coach"' + cur('coach') + '>' + esc(t('tabCoach')) + '</a>' +
       '<a href="/games/daily"' + cur('today') + '>' + esc(t('dailyName')) + '</a>' +
-      '<a href="/training"' + cur('training') + '>' + esc(t('tabTraining')) + (m && m.coachLinked ? '' : '<span class="nav-lock" aria-hidden="true">' + LOCK + '</span>') + '</a>' +
-      (m && m.isAdmin ? '<a href="/coach-admin"' + cur('admin') + '>' + esc(t('tabAdmin')) + '</a>' : '') + '</nav>' +
+      // The coach gets the coach's side only; everyone else gets the attendee page.
+      (m && m.isAdmin ? '<a href="/coach-admin"' + cur('admin') + '>' + esc(t('tabAdmin')) + '</a>' :
+      '<a href="/training"' + cur('training') + '>' + esc(t('tabTraining')) + (m && m.coachLinked ? '' : '<span class="nav-lock" aria-hidden="true">' + LOCK + '</span>') + '</a>') + '</nav>' +
       (u ? '<a class="hbtn acct" href="/account" aria-label="' + esc(t('account')) + '"' + (here === '/account' ? ' aria-current="page"' : '') + '><span class="av"></span></a>'
          : '<a class="hbtn acct" href="/login?next=' + encodeURIComponent(location.pathname) + '">' + SVG.user + '<span class="label">' + esc(t('signIn')) + '</span></a>') +
       (AR_OK && !window.SUF_ENGLISH_ONLY ? '<button class="hbtn lang" type="button" aria-label="' + esc(t('langName')) + '">' + SVG.lang + '<span>' + esc(t('langShort')) + '</span></button>' : '') +

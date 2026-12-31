@@ -50,7 +50,8 @@
   // ------------------------------------------------------------ home
   function homeView() {
     var sess = session();
-    var reqs = data.requests || [];
+    var mine = (S.user().email || '').toLowerCase(); // not the coach's own account
+    var reqs = (data.requests || []).filter(function (r) { return (r.email || '').toLowerCase() !== mine; });
     var q = (S.store('speakupfearless.coachSearch') || '').toLowerCase();
     var all = data.trainees || [];
     var hay = function (t) { return (name(t) + ' ' + (t.email || '')).toLowerCase(); };
