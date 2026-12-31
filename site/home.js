@@ -1046,6 +1046,8 @@
     var about = id === 'about';
     document.body.classList.toggle('m-about', about);
     document.body.classList.toggle('m-panel', !!sec);
+    // The phone intro fits one screen, so the page doesn't scroll there.
+    root.classList.toggle('m-lock', !sec);
     all('main > section').forEach(function (s) { s.classList.toggle('m-on', s === sec); });
     $('tabHome').toggleAttribute('aria-current', !sec);
     if ($('tabHome').hasAttribute('aria-current')) $('tabHome').setAttribute('aria-current', 'page');
