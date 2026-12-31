@@ -137,8 +137,6 @@
 .tc-ta { min-height: 64px; resize: vertical; line-height: 1.45; }
 .tc-in:focus, .tc-ta:focus, .tc-sel:focus { outline: none; border-color: var(--primary); }
 .tc-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.tc-check { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-weight: 600; cursor: pointer; }
-.tc-check input { width: 20px; height: 20px; accent-color: var(--primary); }
 .tc-bul { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; }
 .tc-bul .tc-ta { min-height: 52px; }
 .tc-x { flex: none; width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; display: grid; place-items: center; }
@@ -206,3 +204,11 @@ main.wrap.still > * { animation: none; }
 .tc-found { max-height: 380px; overflow: auto; }
 .tc-found:not(:empty) { margin-top: 6px; }
 .tc-found .tc-item { flex-wrap: nowrap; }
+.tc-tabs.two { grid-template-columns: 1fr 1fr; }
+.tc-tabs a { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; padding: 0 8px; border-radius: 999px; color: var(--muted); font-weight: 700; font-size: 15px; text-decoration: none; }
+.tc-tabs a:hover { color: var(--ink); }
+.tc-tabs a[aria-current="page"] { background: var(--ink); color: var(--page); }
+.tc-tabs .chip { padding: 2px 8px; }
+.tc-name { font-size: 28px; margin: 0; }
+@media (max-width: 999px) { .tc-name { display: none; } }
+#pHist > .tc-group:first-of-type { margin-top: 26px; }
