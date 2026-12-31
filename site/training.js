@@ -9,8 +9,8 @@
   var main = document.getElementById('main');
   var INVITE_KEY = 'speakupfearless.coachInvite';
   var ICON = {
+    next: '<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
     lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
-    open: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 7.8-1.3"/></svg>',
     video: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/></svg>',
     mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
     up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>',
@@ -37,26 +37,25 @@
 
   // ------------------------------------------------------------ locked
   function lockedView(signedIn) {
-    var invite = S.store(INVITE_KEY);
-    var actions;
-    if (!signedIn) {
-      actions = '<a class="btn btn-primary" href="/login?mode=signup&next=%2Ftraining">' + (invite ? 'Create my account' : 'Sign up') + '</a>' +
-        '<a class="btn btn-ghost" href="/login?next=%2Ftraining">I have an account</a>';
-    } else {
-      actions = '<a class="btn btn-primary" href="/#book">Book a session</a>';
+    var invite = !signedIn && S.store(INVITE_KEY);
+    if (invite) {
+      main.innerHTML = '<section class="tc-hero"><span class="kick">' + ICON.check + 'Waiting for you</span><h1>Your talk and feedback are ready to open</h1>' +
+        '<p>Your coach sent you this link. Create a free account, or sign in if you have one, to see your talks.</p>' +
+        '<div class="btn-row"><a class="btn btn-primary" href="/login?mode=signup&next=%2Ftraining">Create my account</a><a class="btn btn-ghost" href="/login?next=%2Ftraining">I have an account</a></div></section>';
+      return;
     }
-    var body = invite && !signedIn
-      ? 'Your coach sent you this link so you can see your talks and feedback. Create a free account, or sign in if you have one, and they\'ll be waiting for you.'
-      : 'Speak at one of our in-person sessions, then come back here to watch your talk and read your coach\'s feedback.';
+    var row = function (href, icon, title, sub) {
+      return '<a class="tc-go" href="' + href + '"><span class="k">' + icon + '</span><span class="t"><b>' + title + '</b><small>' + sub + '</small></span>' + ICON.next + '</a>';
+    };
     main.innerHTML =
-      '<section class="tc-hero is-locked"><span class="tc-lock" aria-hidden="true">' + ICON.lock + '</span>' +
-      '<span class="kick">' + ICON.lock + (invite && !signedIn ? 'Waiting for you' : 'Opens after your first session') + '</span><h1>Training with a coach</h1><p>' + esc(body) + '</p>' +
-      '<div class="btn-row">' + actions + '</div></section>' +
-      (signedIn ? requestCard() : '') +
-      '<div class="card"><h2 class="tc-title">How it works</h2><ol class="tc-steps">' +
-      '<li><span class="n">1</span><span><b>Give a short talk</b><small>Your coach records you at the session, on video or voice only. You choose.</small></span></li>' +
-      '<li><span class="n">2</span><span><b>Get feedback on your voice</b><small>AI drafts it, then your coach checks it before you see it.</small></span></li>' +
-      '<li><span class="n">3</span><span><b>Watch yourself improve</b><small>Your talks stay here, with your score, pace and filler words over time.</small></span></li></ol></div>';
+      '<section class="tc-hero"><h1>Training with a coach</h1><p>Give a short talk at one of our sessions, on video or voice only. You get two reviews of it.</p>' +
+      '<div class="tc-duo"><div><span>' + T.ICON.ai + '</span><b>AI review</b><small>Your score, pace, pauses and filler words</small></div>' +
+      '<div><span>' + T.ICON.coach + '</span><b>Coach review</b><small>What your coach noticed and what to try next</small></div></div></section>' +
+      '<div class="card"><h2 class="tc-title">New here? Start with one of these</h2>' +
+      row('/#book', T.ICON.day, 'Book an appointment', 'A free 20 minute video call with a coach') +
+      row('/#sessions', ICON.mic, 'Come to a session', 'See what we do at our sessions around the GTA') + '</div>' +
+      (signedIn ? requestCard() : '<div class="card"><h2 class="tc-title">Already came to a session?</h2><p class="tc-empty">Sign in to see your videos, sessions and progress.</p>' +
+        '<div class="btn-row tc-left"><a class="btn btn-ghost" href="/login?next=%2Ftraining">Sign in</a></div></div>');
     if (signedIn) bindRequest();
   }
 
@@ -65,9 +64,9 @@
     if (state && state.requested) {
       return '<div class="card"><h2 class="tc-title">Record on your phone</h2><div class="tc-window">' + ICON.check + '<span>Your coach has your request. When they open recording for <b>' + esc(u.email) + '</b>, the record buttons appear here.</span></div></div>';
     }
-    return '<div class="card"><h2 class="tc-title">At a session right now?</h2>' +
-      '<p class="tc-empty">Ask your coach to open recording on your own phone. They\'ll see your account, <b>' + esc(u.email) + '</b>.</p>' +
-      '<div class="btn-row tc-left"><button class="btn btn-primary" type="button" id="askRec">' + ICON.video + 'Ask to record</button></div></div>';
+    return '<div class="card"><h2 class="tc-title">' + (state && state.linked ? 'Record on your phone' : 'Already came to a session?') + '</h2>' +
+      '<p class="tc-empty">' + (state && state.linked ? 'At a session right now? Ask your coach to open recording for you.' : 'Ask your coach for your link, and your talks show up here. At a session right now? You can ask to record on this phone.') + '</p>' +
+      '<div class="btn-row tc-left"><button class="btn btn-ghost" type="button" id="askRec">' + ICON.video + 'Ask to record</button></div></div>';
   }
   function bindRequest() {
     var b = document.getElementById('askRec');
@@ -111,15 +110,37 @@
     return (state.progress || []).map(function (p) { return Object.assign({ label: titles[p.id] }, p); });
   }
 
+  // The talks, or only one session's when it was picked under Sessions.
+  var only = null;
   function listCard() {
-    var recs = state.recordings || [];
+    var recs = (state.recordings || []).filter(function (r) { return !only || sessionKey(r) === only; });
     if (!recs.length) return '<div class="card"><p class="tc-empty" style="margin:0">No talks yet. After you speak at a session, your talk and its feedback show up here.</p></div>';
-    return '<p class="tc-hint">Tap a talk to watch it and read the feedback.</p>' + recs.map(function (r) {
+    return (only ? '<div class="tc-only"><b>' + esc(sessionName(recs[0])) + '</b><button class="link" type="button" id="allTalks">Show all videos</button></div>'
+      : '<p class="tc-hint">Tap a talk to watch it and read both reviews.</p>') + recs.map(function (r) {
       return '<details class="card tc-talk" data-id="' + esc(r.id) + '">' + T.summary(r, statusChip(r)) + '<div class="in stack"></div></details>';
     }).join('');
   }
 
-  // One part at a time: talks, progress, record. Opens on Record while the
+  function sessionKey(r) { return r.sessionId ? 's' + r.sessionId : r.sessionTitle || 'own'; }
+  function sessionName(r) { return r.sessionTitle || 'Outside a session'; }
+  function sessionsCard() {
+    var by = {}, order = [];
+    (state.recordings || []).forEach(function (r) {
+      var k = sessionKey(r);
+      if (!by[k]) { by[k] = []; order.push(k); }
+      by[k].push(r);
+    });
+    return (order.length ? '<div class="card">' + order.map(function (k) {
+      var list = by[k], r = list[0], ready = list.filter(function (x) { return x.status === 'shared'; }).length;
+      // A session's date has no time: noon keeps it on the same day everywhere.
+      var day = new Intl.DateTimeFormat('en-CA', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(r.sessionDate ? r.sessionDate + 'T12:00:00' : r.createdAt));
+      return '<button class="tc-go" type="button" data-session="' + esc(k) + '"><span class="k">' + T.ICON.day + '</span><span class="t"><b>' + esc(sessionName(r)) + '</b><small>' + esc(day) + '</small>' +
+        '<small>' + list.length + ' talk' + (list.length === 1 ? '' : 's') + (ready ? ', ' + (ready === list.length ? '' : ready + ' with ') + 'feedback ready' : '') + '</small></span>' + ICON.next + '</button>';
+    }).join('') + '</div>' : '<div class="card"><p class="tc-empty" style="margin:0">Your sessions show up here after your first talk.</p></div>') +
+      '<div class="btn-row tc-left"><a class="btn btn-ghost" href="/#book">Book an appointment</a></div>';
+  }
+
+  // One part at a time: talks, sessions, progress, record. Opens on Record while the
   // coach has recording open.
   var tab = null;
   function homeView(openId) {
@@ -132,12 +153,12 @@
     };
     var panel = function (k, html) { return '<div class="stack" role="tabpanel" id="p-' + k + '" aria-labelledby="tab-' + k + '">' + html + '</div>'; };
     main.innerHTML =
-      '<section class="tc-hero"><h1>Training with a coach</h1>' +
-      '<p>Hi ' + esc(state.firstName || S.user().shortName) + '! Your talks from our sessions, with feedback approved by your coach.</p></section>' +
-      '<div class="tc-tabs" role="tablist" aria-label="Training with a coach">' +
-      btn('talks', ICON.video, 'Talks', n ? '<em>' + n + '</em>' : '') + btn('progress', ICON.chart, 'Progress') +
+      '<div><h1 class="page-title" style="margin-top:0">Hi ' + esc(state.firstName || S.user().shortName) + '</h1>' +
+      '<p class="lead">Every talk gets an AI review and a coach review.</p></div>' +
+      '<div class="tc-tabs four" role="tablist" aria-label="Training with a coach">' +
+      btn('talks', ICON.video, 'Videos', n ? '<em>' + n + '</em>' : '') + btn('sessions', T.ICON.day, 'Sessions') + btn('progress', ICON.chart, 'Progress') +
       btn('record', ICON.mic, 'Record', open ? '<i class="live" title="Recording is open"></i>' : '') + '</div>' +
-      '<div>' + panel('talks', listCard()) + panel('progress', '') + panel('record', recordCard() || requestCard()) + '</div>';
+      '<div>' + panel('talks', '') + panel('sessions', sessionsCard()) + panel('progress', '') + panel('record', recordCard() || requestCard()) + '</div>';
     var tabs = [].slice.call(main.querySelectorAll('[data-tab]'));
     var show = function (k) {
       tab = k;
@@ -149,7 +170,11 @@
       });
     };
     tabs.forEach(function (b, i) {
-      b.addEventListener('click', function () { show(b.dataset.tab); });
+      b.addEventListener('click', function () {
+        main.querySelectorAll('#p-talks video, #p-talks audio').forEach(function (m) { m.pause(); });
+        if (only) { only = null; showTalks(); }
+        show(b.dataset.tab);
+      });
       b.addEventListener('keydown', function (e) {
         var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
         if (!d) return;
@@ -160,10 +185,23 @@
     });
     window.CoachProgress.render(document.getElementById('p-progress'), progressList());
     show(tab);
-    main.querySelectorAll('.tc-talk').forEach(function (d) {
-      d.addEventListener('toggle', function () { if (d.open) fillTalk(d); });
-      if (opened.indexOf(d.dataset.id) >= 0) d.open = true;
-      if (d.dataset.id === openId) d.scrollIntoView({ block: 'start' });
+    var talks = document.getElementById('p-talks');
+    var showTalks = function () {
+      talks.innerHTML = listCard();
+      talks.querySelectorAll('.tc-talk').forEach(function (d) {
+        d.addEventListener('toggle', function () { if (d.open) fillTalk(d); });
+        if (opened.indexOf(d.dataset.id) >= 0) d.open = true;
+        if (d.dataset.id === openId) d.scrollIntoView({ block: 'start' });
+      });
+      opened = [];
+      openId = null;
+      var all = document.getElementById('allTalks');
+      if (all) all.addEventListener('click', function () { only = null; showTalks(); });
+    };
+    if (openId) only = null;
+    showTalks();
+    main.querySelectorAll('[data-session]').forEach(function (b) {
+      b.addEventListener('click', function () { only = b.dataset.session; showTalks(); show('talks'); window.scrollTo({ top: 0 }); });
     });
     bindRecord();
     bindRequest();
@@ -229,6 +267,7 @@
           URL.revokeObjectURL(url);
           S.toast('Sent! After your coach reviews it, your feedback will appear here.');
           tab = 'talks';
+          only = null;
           res.analysed.then(function () { load(); });
           load();
         }).catch(function (e) {

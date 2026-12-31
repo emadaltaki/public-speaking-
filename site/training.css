@@ -10,15 +10,8 @@
 .tc-hero .btn-primary { background: #fff; color: #24483B; box-shadow: none; }
 .tc-hero .btn-primary:hover { background: #F1F7F3; }
 .tc-hero .btn-ghost { color: #fff; border-color: rgba(255,255,255,.55); }
-.tc-hero.is-locked { background: linear-gradient(140deg, #5A4C42, #3A2F28 70%, #2A211C); }
-.tc-lock { position: absolute; inset-inline-end: -18px; bottom: -26px; width: 140px; height: 140px; opacity: .1; pointer-events: none; }
 .tc-title { font-size: 19px; margin-bottom: 10px; }
 .tc-left { justify-content: flex-start; margin-top: 14px; }
-.tc-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.tc-steps li { display: flex; gap: 12px; align-items: flex-start; }
-.tc-steps .n { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--soft); color: var(--accent); font-weight: 800; }
-.tc-steps b { display: block; color: var(--ink); }
-.tc-steps small { color: var(--muted); font-size: 14px; }
 
 /* Lists */
 .tc-list { list-style: none; margin: 0; padding: 0; }
@@ -239,3 +232,22 @@ section.tc-said.coach .who { background: var(--primary); color: var(--on-primary
 .tc-said .tc-soon { margin-top: 16px; }
 .tc-said + .tc-badge { margin-top: 12px; }
 .tc-item .btn { flex: none; white-space: nowrap; }
+/* The way in: two reviews, then where to start */
+.tc-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+.tc-duo > div { padding: 14px; border-radius: 20px; background: rgba(255,255,255,.13); }
+.tc-duo span { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 10px; border-radius: 50%; background: #fff; color: #24483B; }
+.tc-duo svg { width: 22px; height: 22px; }
+.tc-duo b { display: block; font-size: 17px; }
+.tc-duo small { display: block; margin-top: 2px; font-size: 14px; line-height: 1.4; color: rgba(255,255,255,.9); }
+.tc-go { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 4px; border: 0; background: none; color: inherit; font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
+.tc-go + .tc-go { border-top: 1px solid var(--border); }
+.tc-go .k { flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 16px; background: var(--soft); color: var(--accent); }
+.tc-go .k svg { width: 24px; height: 24px; }
+.tc-go .t { flex: 1; min-width: 0; }
+.tc-go b { display: block; font-size: 17px; color: var(--ink); }
+.tc-go:hover b { color: var(--accent); }
+.tc-go small { display: block; font-size: 14px; color: var(--muted); }
+.tc-go .go { flex: none; width: 20px; height: 20px; color: var(--muted); }
+.tc-only { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--ink); font-size: 17px; }
+.tc-tabs.four { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 520px) { .tc-tabs.four { border-radius: 24px; } .tc-tabs.four button { position: relative; flex-direction: column; gap: 3px; min-height: 58px; padding: 6px 2px; border-radius: 19px; font-size: 13px; } .tc-tabs.four em { position: absolute; top: 5px; left: calc(50% + 14px); } .tc-tabs.four .live { position: absolute; top: 8px; left: calc(50% + 12px); } }

@@ -117,7 +117,7 @@
     moreDetails: 'أضف ملاحظة', navFaq: 'الأسئلة الشائعة', navContact: 'تواصل معنا', navHome: 'الرئيسية',
     mHi: 'مرحبًا، نحن عماد وإلياس', mHosts: 'مضيفاك في speakUnshaken', mNote: 'مكالمة فيديو 20 دقيقة. لا حاجة لإلقاء خطاب.',
     tabTraining: 'جلسات المدرب', tabAdmin: 'إدارة المدرب', navAbout: 'من نحن', mAboutLink: 'من نحن: قصتنا وصورنا',
-    tabHome: 'الرئيسية', tabGames: 'الألعاب', tabCoach: 'المدرب الذكي', tabBook: 'احجز', tabMe: 'حسابي', mainNav: 'القائمة الرئيسية',
+    tabHome: 'الرئيسية', tabGames: 'الألعاب', tabCoach: 'المدرب الذكي', tabTrain: 'المدرب', trKicker: 'تقييم الذكاء الاصطناعي + تقييم المدرب', trTitle: 'التدريب مع مدرب', trSub: 'ألقِ كلمة في إحدى جلساتنا واحصل على ملاحظات من الاثنين.', trInTitle: 'تدريبك مع المدرب', trInSub: 'شاهد فيديوهاتك وجلساتك وتقدمك.', tabMe: 'حسابي', mainNav: 'القائمة الرئيسية',
     langLong: 'English', langShort: 'EN', signIn: 'تسجيل الدخول', signOut: 'تسجيل الخروج', signedOut: 'تم تسجيل خروجك. نراك قريبًا!', account: 'حسابك',
     themeDark: 'المظهر الداكن', themeLight: 'المظهر الفاتح', openMenu: 'افتح القائمة', closeMenu: 'أغلق القائمة',
     ccKicker: 'مجاني · مدرب الإلقاء بالذكاء الاصطناعي', ccTitle: 'جرّبه الآن: تحدث لدقيقة واحدة', ccSub: 'احصل على تقييم لسرعتك ووقفاتك وكلمات الحشو، مع نصائح لتحسينها',
@@ -324,6 +324,13 @@
     var isAdmin = !!(user && me && me.uid === user.uid && me.isAdmin);
     $('adminLink').hidden = !isAdmin;
     $('trainingLink').hidden = isAdmin;
+    $('navTraining').hidden = isAdmin;
+    $('trainCta').hidden = isAdmin;
+    $('tabTrain').href = isAdmin ? '/coach-admin' : '/training';
+    // Someone who came to a session gets their own talks, not the pitch.
+    var linked = !!(user && me && me.uid === user.uid && me.coachLinked);
+    $('trainCta').querySelector('.tr-new').hidden = linked;
+    $('trainCta').querySelector('.tr-in').hidden = !linked;
     var tabMe = $('tabMe');
     tabMe.href = user ? '/account' : '/login?next=%2F';
     tabMe.querySelector('.tab-me-label').textContent = user ? t('tabMe') : t('signIn');
@@ -1041,9 +1048,7 @@
     document.body.classList.toggle('m-panel', !!sec);
     all('main > section').forEach(function (s) { s.classList.toggle('m-on', s === sec); });
     $('tabHome').toggleAttribute('aria-current', !sec);
-    $('tabBook').toggleAttribute('aria-current', !!sec && sec.id === 'book');
     if ($('tabHome').hasAttribute('aria-current')) $('tabHome').setAttribute('aria-current', 'page');
-    if ($('tabBook').hasAttribute('aria-current')) $('tabBook').setAttribute('aria-current', 'page');
     if (!phone.matches) return;
     // Jump straight to the top of what just opened (or of the intro).
     requestAnimationFrame(function () {

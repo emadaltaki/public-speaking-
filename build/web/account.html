@@ -191,7 +191,7 @@
         // Top of the page once it's unlocked, further down while it's locked.
         var at = document.getElementById('adminTools');
         var card = '<a class="card book" href="/training" style="text-decoration:none"><span class="ic">' + lockIc + '</span><span class="t"><b>Training with a coach</b><small>' +
-          (m.coachLinked ? 'Your talks from our sessions, with feedback from your coach.' : 'Unlocks when you come to one of our in-person sessions.') + '</small></span>' +
+          (m.coachLinked ? 'Your videos, sessions and progress.' : 'Get an AI review and a coach review of your talk.') + '</small></span>' +
           '<span class="btn btn-' + (m.coachLinked ? 'primary' : 'ghost') + '">' + (m.coachLinked ? 'Open' : 'See how') + '</span></a>';
         document.getElementById('bookCard').hidden = m.isAdmin; // the coach runs the sessions
         at.innerHTML = m.isAdmin ? '<a class="card book" href="/coach-admin" style="text-decoration:none"><span class="ic">' + CAL + '</span><span class="t"><b>Coach admin <span class="admin-chip">ADMIN</span></b><small>Record attendees, review and share AI feedback, send invites.</small></span><span class="btn btn-primary">Open</span></a>' : m.coachLinked ? card : '';

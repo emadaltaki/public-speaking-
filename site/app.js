@@ -41,7 +41,7 @@
   var STRINGS = {
     en: {
       tabTraining: 'Coach sessions', tabAdmin: 'Coach admin',
-      tabHome: 'Home', tabGames: 'Games', tabCoach: 'AI Coach', tabToday: 'Today', tabMe: 'Me', mainNav: 'Main menu',
+      tabHome: 'Home', tabGames: 'Games', tabCoach: 'AI Coach', tabTrain: 'Coach', tabMe: 'Me', mainNav: 'Main menu',
       home: 'Back to the site', signIn: 'Sign in', account: 'Your account', light: 'Light theme', dark: 'Dark theme', langName: 'العربية', langShort: 'ع',
       howTo: 'How to play', next: 'Next', back: 'Back', letsPlay: "Let's play!", close: 'Close', stepOf: 'Step {n} of {t}', play: 'Play',
       gateTitle: 'Sign up to play', gateBody: 'Create a free account to unlock all our speaking games and keep track of your practice.',
@@ -67,7 +67,7 @@
     },
     ar: {
       tabTraining: 'جلسات المدرب', tabAdmin: 'إدارة المدرب',
-      tabHome: 'الرئيسية', tabGames: 'الألعاب', tabCoach: 'المدرب الذكي', tabToday: 'اليوم', tabMe: 'حسابي', mainNav: 'القائمة الرئيسية',
+      tabHome: 'الرئيسية', tabGames: 'الألعاب', tabCoach: 'المدرب الذكي', tabTrain: 'المدرب', tabMe: 'حسابي', mainNav: 'القائمة الرئيسية',
       home: 'العودة إلى الموقع', signIn: 'تسجيل الدخول', account: 'حسابك', light: 'المظهر الفاتح', dark: 'المظهر الداكن', langName: 'English', langShort: 'EN',
       howTo: 'طريقة اللعب', next: 'التالي', back: 'رجوع', letsPlay: 'هيا نلعب!', close: 'إغلاق', stepOf: 'الخطوة {n} من {t}', play: 'العب',
       gateTitle: 'سجّل لتلعب', gateBody: 'أنشئ حسابًا مجانيًا لتفتح جميع ألعاب التحدث وتتابع تدريبك.',
@@ -482,6 +482,7 @@
     moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
     sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
     games: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2.2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2.2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2.2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2.2"/></svg>',
+    coach: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="4"/><path d="M3 20.5a7 7 0 0 1 10.5-6"/><path d="m15 18.5 2.2 2.2 4.3-4.4"/></svg>',
     home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>',
     lang: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>'
   };
@@ -506,7 +507,7 @@
       '<a href="/games/daily"' + cur('today') + '>' + esc(t('dailyName')) + '</a>' +
       // The coach gets the coach's side only; everyone else gets the attendee page.
       (m && m.isAdmin ? '<a href="/coach-admin"' + cur('admin') + '>' + esc(t('tabAdmin')) + '</a>' :
-      '<a href="/training"' + cur('training') + '>' + esc(t('tabTraining')) + (m && m.coachLinked ? '' : '<span class="nav-lock" aria-hidden="true">' + LOCK + '</span>') + '</a>') + '</nav>' +
+      '<a href="/training"' + cur('training') + '>' + esc(t('tabTraining')) + '</a>') + '</nav>' +
       (u ? '<a class="hbtn acct" href="/account" aria-label="' + esc(t('account')) + '"' + (here === '/account' ? ' aria-current="page"' : '') + '><span class="av"></span></a>'
          : '<a class="hbtn acct" href="/login?next=' + encodeURIComponent(location.pathname) + '">' + SVG.user + '<span class="label">' + esc(t('signIn')) + '</span></a>') +
       (AR_OK && !window.SUF_ENGLISH_ONLY ? '<button class="hbtn lang" type="button" aria-label="' + esc(t('langName')) + '">' + SVG.lang + '<span>' + esc(t('langShort')) + '</span></button>' : '') +
@@ -518,7 +519,9 @@
     tb.setAttribute('aria-label', t('mainNav'));
     var tab = function (href, k, icon, label) { return '<a href="' + href + '"' + cur(k) + '><span class="ti">' + icon + '</span><span>' + esc(label) + '</span></a>'; };
     tb.innerHTML = tab('/', 'home', SVG.home, t('tabHome')) + tab('/games', 'games', SVG.games, t('tabGames')) +
-      tab('/games/speech-coach', 'coach', ICONS['speech-coach'], t('tabCoach')) + tab('/games/daily', 'today', ICONS.daily, t('tabToday')) +
+      tab('/games/speech-coach', 'coach', ICONS['speech-coach'], t('tabCoach')) +
+      // Training with a coach; the coach's own side for the admin.
+      (m && m.isAdmin ? tab('/coach-admin', 'admin', SVG.coach, t('tabTrain')) : tab('/training', 'training', SVG.coach, t('tabTrain'))) +
       (u ? '<a href="/account"' + cur('me') + '><span class="ti"><span class="av"></span></span><span>' + esc(t('tabMe')) + '</span></a>'
          : tab('/login?next=' + encodeURIComponent(location.pathname), 'me', SVG.user, t('signIn')));
     document.body.classList.add('has-tabbar');

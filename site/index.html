@@ -203,6 +203,15 @@
     .cc-go { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.18); transition: transform .2s; }
     .cc-go svg { width: 20px; height: 20px; }
     .coach-cta:hover .cc-go { transform: translateX(4px); }
+    .train-cta { display: flex; align-items: center; gap: 14px; width: 100%; max-width: 480px; margin-top: 14px; padding: 12px 16px 12px 12px; border-radius: 22px; background: var(--surface); border: 1.5px solid var(--primary); color: var(--ink); text-align: start; text-decoration: none; transition: transform .18s; }
+    .train-cta:hover { transform: translateY(-2px); }
+    .train-cta img { flex: none; width: 52px; height: 52px; border-radius: 50%; object-fit: cover; }
+    .train-cta .tr-txt { flex: 1; min-width: 0; font-size: 14px; line-height: 1.35; color: var(--muted); }
+    .train-cta small { display: block; font-size: 12.5px; font-weight: 700; color: var(--primary); }
+    .train-cta b { display: block; font-family: "Montserrat", sans-serif; font-size: 17px; font-weight: 800; line-height: 1.3; color: var(--ink); }
+    .train-cta > svg { flex: none; width: 20px; height: 20px; color: var(--primary); }
+    :root[dir="rtl"] .train-cta > svg { transform: scaleX(-1); }
+    @media (max-width: 699px) { .train-cta { max-width: none; } }
     :root[dir="rtl"] .cc-go svg { transform: scaleX(-1); }
     :root[dir="rtl"] .coach-cta:hover .cc-go { transform: translateX(-4px); }
     @keyframes ccBg { 50% { background-position: 100% 0; } }
@@ -1137,6 +1146,7 @@
         <a href="#sessions" data-t="navSessions">Sessions</a>
         <a href="#community" data-t="navCommunity">Community</a>
         <a href="/games/speech-coach" class="nav-games"><span data-t="navCoach">AI Coach</span><em data-t="newBadge">New</em></a>
+        <a href="/training" id="navTraining" data-t="tabTraining">Coach sessions</a>
         <a href="/games" data-t="navGames">Games</a>
         <a href="#faq" data-t="navFaq">FAQ</a>
         <a href="#book" data-t="navContact">Contact</a>
@@ -1197,6 +1207,13 @@
             <a class="btn btn-ghost member-only" href="/games" data-t="gamesCta">Play the games</a>
             <small><svg aria-hidden="true"><use href="#i-check"/></svg><span data-t="mNote">20 minute video chat. No speech needed.</span></small>
           </div>
+          <a class="train-cta" id="trainCta" href="/training" data-cta="hero-training">
+            <img src="/assets/assets/images/emad_pic.jpg" alt="" width="52" height="52">
+            <span class="tr-txt"><small data-t="trKicker">AI review + coach review</small>
+              <span class="tr-new"><b data-t="trTitle">Training with a coach</b><span data-t="trSub">Give a talk at a session and get feedback from both.</span></span>
+              <span class="tr-in" hidden><b data-t="trInTitle">Your coach training</b><span data-t="trInSub">See your videos, sessions and progress.</span></span></span>
+            <svg aria-hidden="true"><use href="#i-chev-r"/></svg>
+          </a>
           <p class="cta-note"><svg aria-hidden="true"><use href="#i-check"/></svg><span data-t="ctaNote">Start with a free 20 minute video chat with a host about your goals. No speech needed.</span></p>
           <a class="try-game" href="/games/daily" data-track="try_game_hero"><svg aria-hidden="true"><use href="#i-play"/></svg><span data-t="tryGame">Not ready to talk yet? Try today's 1-minute challenge</span><span class="free-tag guest-only" data-t="freeTag">Free, no sign-up</span></a>
         </div>
@@ -1550,7 +1567,7 @@
     <a href="#top" id="tabHome" aria-current="page"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></span><span data-t="tabHome">Home</span></a>
     <a href="/games"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2.2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2.2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2.2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2.2"/></svg></span><span data-t="tabGames">Games</span></a>
     <a href="/games/speech-coach"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="6" height="10" rx="3"/><path d="M2.5 9.5a5.5 5.5 0 0 0 11 0M8 15v3.5"/><path d="M15 14l2 2 4.5-4.5"/><path d="M16.5 5.5h4M16.5 9h3"/></svg></span><span data-t="tabCoach">AI Coach</span></a>
-    <a href="#book" id="tabBook"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><span data-t="tabBook">Book</span></a>
+    <a href="/training" id="tabTrain"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="4"/><path d="M3 20.5a7 7 0 0 1 10.5-6"/><path d="m15 18.5 2.2 2.2 4.3-4.4"/></svg></span><span data-t="tabTrain">Coach</span></a>
     <a href="/login?next=%2F" id="tabMe"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3.2"/><path d="M6.2 18.4c1.4-1.9 3.4-2.9 5.8-2.9s4.4 1 5.8 2.9"/></svg></span><span class="tab-me-label" data-t="signIn">Sign in</span></a>
   </nav>
 

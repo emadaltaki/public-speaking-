@@ -54,7 +54,6 @@ svg.i { width: 1em; height: 1em; flex: none; }
 .hnav a[aria-current="page"] { background: var(--ink); color: var(--page); }
 @media (min-width: 700px) { .hnav { display: flex; } }
 .hnav a { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-.hnav .nav-lock svg { width: 14px; height: 14px; opacity: .6; display: block; }
 @media (min-width: 700px) and (max-width: 1040px) { .hnav { gap: 0; } .hnav a { padding: 8px 9px; font-size: 14px; } }
 /* Phone tab bar */
 .tabbar { position: fixed; z-index: 45; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-around; padding: 6px 6px calc(env(safe-area-inset-bottom) + 6px);
