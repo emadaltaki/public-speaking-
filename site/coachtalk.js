@@ -1,0 +1,58 @@
+// One recorded talk, as the attendee (/training) and the coach (/coach-admin)
+// both see it: a closed row with the session, day, time and length, which
+// opens to the recording, what the coach said and what the AI said.
+(function () {
+  'use strict';
+  var S = window.SUF, R = window.CoachRec, esc = S.esc;
+  function svg(d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
+  var ICON = {
+    play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z"/></svg>',
+    mic: svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
+    day: svg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
+    clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+    coach: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
+    ai: svg('<path d="M11 4l1.8 5.2L18 11l-5.2 1.8L11 18l-1.8-5.2L4 11l5.2-1.8z"/><path d="M19 3v4M17 5h4M19 17v4M17 19h4"/>'),
+    eye: svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>')
+  };
+  function fmt(iso, o) { return new Intl.DateTimeFormat('en-CA', o).format(new Date(iso)); }
+
+  // The name: the session, or the topic when it wasn't part of one.
+  function title(x) { return x.sessionTitle || x.topic || (x.kind === 'audio' ? 'Voice recording' : 'Video talk'); }
+
+  function summary(x, chip, extra) {
+    var audio = x.kind === 'audio';
+    return '<summary><span class="k' + (audio ? ' voice' : '') + '">' + (audio ? ICON.mic : ICON.play) + '<i>' + (audio ? 'Voice' : 'Video') + '</i></span>' +
+      '<span class="t"><b>' + esc(title(x)) + '</b>' + (x.sessionTitle && x.topic ? '<span class="topic">' + esc(x.topic) + '</span>' : '') +
+      '<span class="when"><span>' + ICON.day + esc(fmt(x.createdAt, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })) + '</span>' +
+      '<span>' + ICON.clock + esc(fmt(x.createdAt, { hour: 'numeric', minute: '2-digit' })) + '</span>' +
+      (x.durationSeconds ? '<span>' + esc(R.fmt(x.durationSeconds)) + ' long</span>' : '') + (extra ? '<span>' + esc(extra) + '</span>' : '') + '</span>' + chip + '</span></summary>';
+  }
+
+  function list(head, dot, items) {
+    return items && items.length ? '<h4><span class="dot ' + dot + '"></span>' + head + '</h4><ul>' + items.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>' : '';
+  }
+
+  // coach: this is the coach reading their own page.
+  function feedback(x, coach) {
+    var fb = x.feedback || {}, sc = x.score;
+    return '<section class="tc-said coach"><h3><span class="who">' + ICON.coach + '</span>' + (coach ? 'What you said' : 'What your coach said') + '</h3>' +
+      (x.coachNote ? '<p class="say">' + esc(x.coachNote).replace(/\n/g, '<br>') + '</p>'
+        : '<p class="tc-empty">' + (coach ? 'Nothing yet. Add your own words when you review this talk.' : 'No note this time. Your coach read and approved the AI feedback below.') + '</p>') + '</section>' +
+      '<section class="tc-said ai"><h3><span class="who">' + ICON.ai + '</span>What the AI said</h3>' +
+      '<p class="by">' + (x.status === 'shared' ? 'Made by AI, approved by ' + (coach ? 'you' : 'your coach') : 'AI draft. Only you can see it until you share it') + '</p>' +
+      (sc ? '<div class="tc-scores"><div class="s"><b>' + sc.overall + '/10</b><span>Overall voice</span></div><div class="s"><b>' + sc.wordsPerMinute + '</b><span>Words per minute</span></div><div class="s"><b>' + sc.fillerCount + '</b><span>Filler words</span></div></div>' : '') +
+      '<div class="tc-fb">' + list('What went well', '', fb.wentWell) + list('What to work on', 'work', fb.workOn) +
+      (fb.nextStep ? '<h4><span class="dot next"></span>Next step</h4><p>' + esc(fb.nextStep) + '</p>' : '') + '</div>' +
+      (coach ? '' : '<div class="tc-soon">' + ICON.eye + '<span>AI feedback on your video (body language) is coming soon.</span></div>') + '</section>';
+  }
+
+  // Only one talk plays at a time, and closing a talk stops it.
+  document.addEventListener('play', function (e) {
+    document.querySelectorAll('.tc-talk video, .tc-talk audio').forEach(function (m) { if (m !== e.target) m.pause(); });
+  }, true);
+  document.addEventListener('toggle', function (e) {
+    if (e.target.matches && e.target.matches('.tc-talk') && !e.target.open) e.target.querySelectorAll('video, audio').forEach(function (m) { m.pause(); });
+  }, true);
+
+  window.CoachTalk = { title: title, summary: summary, feedback: feedback, ICON: ICON };
+})();

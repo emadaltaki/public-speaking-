@@ -4,7 +4,7 @@
 // 1-hour upload windows for attendees' own phones.
 (function () {
   'use strict';
-  var S = window.SUF, R = window.CoachRec, esc = S.esc;
+  var S = window.SUF, R = window.CoachRec, T = window.CoachTalk, esc = S.esc;
   var main = document.getElementById('main');
   var ICON = {
     back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
@@ -452,20 +452,15 @@
   }
 
   // One talk: play it, the AI's numbers and the feedback, in one place.
-  function talkCard(x, title, open) {
-    var fb = x.feedback || {}, sc = x.score;
-    var list = function (head, dot, items) { return items && items.length ? '<h3><span class="dot ' + dot + '"></span>' + head + '</h3><ul>' + items.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>' : ''; };
+  function talkCard(x, open) {
     var ready = x.status === 'review' || x.status === 'shared';
-    return '<details class="card tc-talk" data-id="' + x.id + '"' + (open ? ' open' : '') + '><summary><span class="k">' + (x.kind === 'audio' ? ICON.mic : ICON.video) + '</span>' +
-      '<span class="t"><b>' + esc(title) + '</b><small>' + esc(dateLabel(x.createdAt)) + (x.durationSeconds ? ' · ' + R.fmt(x.durationSeconds) : '') + (sc ? ' · ' + sc.overall + '/10' : '') + (x.uploadedBy === 'trainee' ? ' · from their phone' : '') + '</small></span>' + statusChip(x) + '</summary>' +
+    return '<details class="card tc-talk" data-id="' + x.id + '"' + (open ? ' open' : '') + '>' +
+      T.summary(x, statusChip(x), x.uploadedBy === 'trainee' ? 'from their phone' : '') +
       '<div class="in stack">' +
       (x.playUrl ? '<div class="tc-player' + (x.kind === 'audio' ? ' audio' : '') + '">' + (x.kind === 'audio'
         ? '<div class="voice-card">' + ICON.mic + '<b>Voice only</b></div><audio controls preload="none" src="' + esc(x.playUrl) + '"></audio>'
-        : '<video controls playsinline preload="' + (open ? 'metadata' : 'none') + '" src="' + esc(x.playUrl) + '"></video>') + '</div>' : '') +
-      (sc ? '<div class="tc-scores"><div class="s"><b>' + sc.overall + '/10</b><span>Overall voice</span></div><div class="s"><b>' + sc.wordsPerMinute + '</b><span>Words per minute</span></div><div class="s"><b>' + sc.fillerCount + '</b><span>Filler words</span></div></div>' : '') +
-      (ready ? '<div class="tc-fb">' + list('What went well', '', fb.wentWell) + list('What to work on', 'work', fb.workOn) + (fb.nextStep ? '<h3><span class="dot next"></span>Next step</h3><p>' + esc(fb.nextStep) + '</p>' : '') + '</div>' : '') +
-      (x.coachNote ? '<div class="tc-note"><b>Your note</b>' + esc(x.coachNote).replace(/\n/g, '<br>') + '</div>' : '') +
-      (ready ? '' : '<p class="tc-empty">' + (x.status === 'failed' ? esc(x.error || 'The AI could not review this talk.') : x.status === 'uploading' ? 'Waiting for the upload to finish.' : 'The AI is listening. This takes about a minute.') + '</p>') +
+        : '<video controls playsinline preload="none" src="' + esc(x.playUrl) + '"></video>') + '</div>' : '') +
+      (ready ? T.feedback(x, true) : '<p class="tc-empty">' + (x.status === 'failed' ? esc(x.error || 'The AI could not review this talk.') : x.status === 'uploading' ? 'Waiting for the upload to finish.' : 'The AI is listening. This takes about a minute.') + '</p>') +
       '<div class="btn-row" style="justify-content:flex-start"><a class="btn btn-sm ' + (x.status === 'shared' ? 'btn-ghost' : 'btn-primary') + '" href="#r=' + x.id + '">' +
       (x.status === 'review' ? 'Review and share' : x.status === 'shared' ? 'Edit feedback' : 'Open') + '</a></div></div></details>';
   }
@@ -487,14 +482,14 @@
       if (Array.prototype.some.call(el.querySelectorAll('video, audio'), function (m) { return !m.paused; })) { refreshList(id, 8000); return; }
       var titles = {};
       (data.sessions || []).forEach(function (s) { titles[s.id] = s.title; });
-      var title = function (x) { return x.topic || (x.sessionId && titles[x.sessionId]) || (x.kind === 'audio' ? 'Voice recording' : 'Video'); };
+      recs.forEach(function (x) { x.sessionTitle = titles[x.sessionId] || ''; });
       var opened = {};
       el.querySelectorAll('details[open]').forEach(function (d) { opened[d.dataset.id] = true; });
-      el.innerHTML = recs.length ? recs.map(function (x, i) { return talkCard(x, title(x), shown === null ? i === 0 : opened[x.id]); }).join('')
+      el.innerHTML = recs.length ? recs.map(function (x) { return talkCard(x, opened[x.id]); }).join('')
         : '<div class="card"><p class="tc-empty" style="margin:0">No talks yet. Add the first one under Record.</p></div>';
       shown = sig;
       window.CoachProgress.render(document.getElementById('prog'), recs.filter(function (x) { return x.score; }).map(function (x) {
-        return Object.assign({}, x.score, { label: title(x) });
+        return Object.assign({}, x.score, { label: T.title(x) });
       }).reverse(), { coach: true });
       var side = main.querySelector('.tc-side');
       if (side) side.innerHTML = sideList(id);
@@ -545,11 +540,12 @@
       var shared = rec.status === 'shared';
       main.innerHTML = head +
         (ai.scores ? '<div class="tc-scores"><div class="s"><b>' + ai.overall + '/10</b><span>Overall voice</span></div><div class="s"><b>' + (m.wordsPerMinute || 0) + '</b><span>Words per minute</span></div><div class="s"><b>' + (m.fillerCount || 0) + '</b><span>Filler words</span></div></div>' : '') +
-        '<div class="card"><span class="tc-badge">' + ICON.check + (shared ? 'Shared: the attendee sees "Made by AI, approved by your coach"' : 'AI draft: only you can see this') + '</span>' +
+        '<section class="tc-said coach"><h3><span class="who">' + T.ICON.coach + '</span>What you say</h3>' +
+        '<textarea class="tc-ta" id="note" rows="3" aria-label="What you say to them" placeholder="Your own words to them. They see this first, as &quot;What your coach said&quot;.">' + esc(rec.coachNote || '') + '</textarea></section>' +
+        '<div class="card"><div class="tc-said"><h3><span class="who">' + T.ICON.ai + '</span>What the AI says</h3></div><span class="tc-badge">' + ICON.check + (shared ? 'Shared: the attendee sees "Made by AI, approved by your coach"' : 'AI draft: only you can see this') + '</span>' +
         '<div class="tc-fb" style="margin-top:14px"><h3><span class="dot"></span>What went well</h3>' + bullets('wentWell', fb.wentWell || []) +
         '<h3><span class="dot work"></span>What to work on</h3>' + bullets('workOn', fb.workOn || []) +
-        '<h3><span class="dot next"></span>Next step</h3><textarea class="tc-ta" id="nextStep" rows="2">' + esc(fb.nextStep || '') + '</textarea>' +
-        '<h3>Your note to them</h3><textarea class="tc-ta" id="note" rows="3" placeholder="Something personal from you (optional)">' + esc(rec.coachNote || '') + '</textarea></div></div>' +
+        '<h3><span class="dot next"></span>Next step</h3><textarea class="tc-ta" id="nextStep" rows="2">' + esc(fb.nextStep || '') + '</textarea></div></div>' +
         (ai.transcript ? '<details class="card"><summary class="link">What the AI heard</summary><p style="margin:10px 0 0;white-space:pre-wrap">' + esc(ai.transcript.map(function (w) { return w.w || w.t || ''; }).join(' ')) + '</p></details>' : '') +
         '<div class="tc-sticky"><button class="btn btn-ghost" type="button" id="saveFb">Save</button>' +
         '<button class="btn btn-primary" type="button" id="shareFb">' + (shared ? 'Stop sharing' : 'Share with ' + esc((rec.traineeName || '').split(' ')[0] || 'them')) + '</button></div>' + del;

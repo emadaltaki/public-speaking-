@@ -5,7 +5,7 @@
 // phone while the coach has it open.
 (function () {
   'use strict';
-  var S = window.SUF, R = window.CoachRec, esc = S.esc;
+  var S = window.SUF, R = window.CoachRec, T = window.CoachTalk, esc = S.esc;
   var main = document.getElementById('main');
   var INVITE_KEY = 'speakupfearless.coachInvite';
   var ICON = {
@@ -14,11 +14,9 @@
     video: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/></svg>',
     mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
     up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>',
-    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
     clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
-    chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>',
-    eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'
+    chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>'
   };
   var state = null; // GET /v1/coach/me
   var tick = null;
@@ -30,9 +28,6 @@
     history.replaceState(null, '', '/training' + location.hash);
   }
 
-  function dateLabel(iso) {
-    return new Intl.DateTimeFormat('en-CA', { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(iso));
-  }
   function statusChip(r) {
     if (r.status === 'shared') return '<span class="chip ok">Feedback ready</span>';
     if (r.status === 'waiting') return '<span class="chip wait">With your coach</span>';
@@ -112,24 +107,24 @@
 
   function progressList() {
     var titles = {};
-    (state.recordings || []).forEach(function (r) { titles[r.id] = r.sessionTitle || r.topic || ''; });
+    (state.recordings || []).forEach(function (r) { titles[r.id] = T.title(r); });
     return (state.progress || []).map(function (p) { return Object.assign({ label: titles[p.id] }, p); });
   }
 
   function listCard() {
     var recs = state.recordings || [];
-    var items = recs.length ? '<ul class="tc-list">' + recs.map(function (r) {
-      return '<li><a class="tc-item" href="#r=' + esc(r.id) + '"><span class="k">' + (r.kind === 'audio' ? ICON.mic : ICON.video) + '</span>' +
-        '<span class="t"><b>' + esc(r.sessionTitle || r.topic || (r.kind === 'audio' ? 'Voice recording' : 'Video')) + '</b><small>' + esc(dateLabel(r.createdAt)) +
-        (r.durationSeconds ? ' · ' + R.fmt(r.durationSeconds) : '') + '</small></span>' + statusChip(r) + '</a></li>';
-    }).join('') + '</ul>' : '<p class="tc-empty">No talks yet. After you speak at a session, your talk and its feedback show up here.</p>';
-    return '<div class="card"><div class="tc-h"><h2>Your talks</h2></div>' + items + '</div>';
+    if (!recs.length) return '<div class="card"><p class="tc-empty" style="margin:0">No talks yet. After you speak at a session, your talk and its feedback show up here.</p></div>';
+    return '<p class="tc-hint">Tap a talk to watch it and read the feedback.</p>' + recs.map(function (r) {
+      return '<details class="card tc-talk" data-id="' + esc(r.id) + '">' + T.summary(r, statusChip(r)) + '<div class="in stack"></div></details>';
+    }).join('');
   }
 
   // One part at a time: talks, progress, record. Opens on Record while the
   // coach has recording open.
   var tab = null;
-  function homeView() {
+  function homeView(openId) {
+    var opened = [].map.call(main.querySelectorAll('.tc-talk[open]'), function (d) { return d.dataset.id; });
+    if (openId) opened = [openId];
     var n = (state.recordings || []).length, open = !!(state.window && state.window.open);
     if (!tab) tab = open ? 'record' : 'talks';
     var btn = function (k, icon, label, extra) {
@@ -165,6 +160,11 @@
     });
     window.CoachProgress.render(document.getElementById('p-progress'), progressList());
     show(tab);
+    main.querySelectorAll('.tc-talk').forEach(function (d) {
+      d.addEventListener('toggle', function () { if (d.open) fillTalk(d); });
+      if (opened.indexOf(d.dataset.id) >= 0) d.open = true;
+      if (d.dataset.id === openId) d.scrollIntoView({ block: 'start' });
+    });
     bindRecord();
     bindRequest();
     clearInterval(tick);
@@ -241,12 +241,16 @@
   }
 
   // ------------------------------------------------------------ one talk
-  function detailView(id) {
-    clearInterval(tick);
-    main.innerHTML = '<a class="tc-back" href="#">' + ICON.back + 'All talks</a><div class="card center"><span class="tc-spin" style="display:inline-block"></span></div>';
-    S.api('/v1/coach/recordings/' + encodeURIComponent(id)).then(function (r) {
+  // Filled in the first time it's opened: the play link comes with it.
+  function fillTalk(box) {
+    var el = box.querySelector('.in');
+    if (box.dataset.full) return;
+    box.dataset.full = '1';
+    el.innerHTML = '<div class="center"><span class="tc-spin" style="display:inline-block"></span></div>';
+    S.api('/v1/coach/recordings/' + encodeURIComponent(box.dataset.id)).then(function (r) {
       if (!r || r.status !== 200) {
-        main.innerHTML = '<a class="tc-back" href="#">' + ICON.back + 'All talks</a><div class="card"><p class="tc-empty">Couldn\'t open this talk. Please try again.</p></div>';
+        delete box.dataset.full;
+        el.innerHTML = '<p class="tc-empty">Couldn\'t open this talk. Close it and try again.</p>';
         return;
       }
       var t = r.body;
@@ -258,37 +262,20 @@
           [14, 26, 18, 32, 22, 12, 28, 20, 34, 16, 24, 30, 14].map(function (h) { return '<i style="height:' + h + 'px"></i>'; }).join('') +
           '</span><b>' + (isVideo ? 'Listening only' : 'Your voice') + '</b></div><audio controls preload="metadata" src="' + esc(t.playUrl) + '"></audio></div>';
       };
-      var fb = t.feedback;
-      var list = function (items) { return '<ul>' + items.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'; };
       var feedback;
-      if (t.status === 'shared' && fb) {
-        var sc = t.score;
-        feedback = '<div class="card stack"><span class="tc-badge">' + ICON.check + 'Made by AI, approved by your coach</span>' +
-          (t.coachNote ? '<div class="tc-note"><b>Note from your coach</b>' + esc(t.coachNote).replace(/\n/g, '<br>') + '</div>' : '') +
-          '<div class="tc-fb">' +
-          (fb.wentWell.length ? '<h3><span class="dot"></span>What went well</h3>' + list(fb.wentWell) : '') +
-          (fb.workOn.length ? '<h3><span class="dot work"></span>What to work on</h3>' + list(fb.workOn) : '') +
-          (fb.nextStep ? '<h3><span class="dot next"></span>Your next step</h3><p>' + esc(fb.nextStep) + '</p>' : '') + '</div>' +
-          (sc ? '<div class="tc-scores"><div class="s"><b>' + sc.overall + '/10</b><span>Overall voice</span></div><div class="s"><b>' + sc.wordsPerMinute + '</b><span>Words per minute</span></div><div class="s"><b>' + sc.fillerCount + '</b><span>Filler words</span></div></div>' : '') +
-          '<div class="tc-soon">' + ICON.eye + '<span>AI feedback on your video (body language) is coming soon.</span></div></div>';
-      } else if (t.status === 'failed') {
-        feedback = '<div class="card"><p class="tc-empty">We couldn\'t read this recording. Your coach can see it and will sort it out.</p></div>';
-      } else {
-        feedback = '<div class="card"><div class="tc-window closed">' + ICON.clock + '<span>Your coach will review this. Your feedback will appear here once it\'s approved.</span></div></div>';
-      }
-      main.innerHTML = '<a class="tc-back" href="#">' + ICON.back + 'All talks</a>' +
-        '<div><h1 class="page-title" style="font-size:26px">' + esc(t.sessionTitle || t.topic || (isVideo ? 'Your talk' : 'Your voice recording')) + '</h1>' +
-        '<div class="tc-meta">' + esc(dateLabel(t.createdAt)) + (t.durationSeconds ? ' · ' + R.fmt(t.durationSeconds) : '') + ' ' + statusChip(t) + '</div></div>' +
-        (isVideo && t.playUrl ? '<div class="tc-seg" role="group" aria-label="How to play it"><button type="button" data-mode="watch" aria-pressed="true">Watch</button><button type="button" data-mode="listen" aria-pressed="false">Just listen</button></div>' : '') +
-        '<div id="player">' + player(false) + '</div>' + feedback;
-      main.querySelectorAll('[data-mode]').forEach(function (b) {
+      if (t.status === 'shared' && t.feedback) feedback = T.feedback(t);
+      else if (t.status === 'failed') feedback = '<p class="tc-empty">We couldn\'t read this recording. Your coach can see it and will sort it out.</p>';
+      else feedback = '<div class="tc-window closed">' + ICON.clock + '<span>Your coach will review this. Your feedback will appear here once it\'s approved.</span></div>';
+      el.innerHTML = '<div class="player">' + player(false) + '</div>' +
+        (isVideo && t.playUrl ? '<div><div class="tc-seg" role="group" aria-label="How to play it"><button type="button" data-mode="watch" aria-pressed="true">Watch</button><button type="button" data-mode="listen" aria-pressed="false">Just listen</button></div></div>' : '') +
+        feedback;
+      el.querySelectorAll('[data-mode]').forEach(function (b) {
         b.addEventListener('click', function () {
-          var listen = b.dataset.mode === 'listen';
-          var cur = main.querySelector('#player video, #player audio');
+          var cur = el.querySelector('.player video, .player audio');
           var at = cur ? cur.currentTime : 0;
-          main.querySelectorAll('[data-mode]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
-          document.getElementById('player').innerHTML = player(listen);
-          var next = main.querySelector('#player video, #player audio');
+          el.querySelectorAll('[data-mode]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+          el.querySelector('.player').innerHTML = player(b.dataset.mode === 'listen');
+          var next = el.querySelector('.player video, .player audio');
           if (next && at) next.addEventListener('loadedmetadata', function () { next.currentTime = at; }, { once: true });
         });
       });
@@ -300,10 +287,14 @@
     var u = S.user();
     if (!u) return lockedView(false);
     if (!state) return;
+    if (!state.linked) return lockedView(true);
+    // A bar in the progress chart opens its talk.
     var m = location.hash.match(/^#r=(\d+)$/);
-    if (!state.linked) lockedView(true);
-    else if (m) return detailView(m[1]);
-    else homeView();
+    if (m) {
+      history.replaceState(null, '', location.pathname);
+      tab = 'talks';
+    }
+    homeView(m && m[1]);
   }
   function load() {
     return S.api('/v1/coach/me').then(function (r) {

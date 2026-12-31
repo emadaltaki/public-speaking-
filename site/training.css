@@ -59,13 +59,11 @@
 /* Feedback */
 .tc-badge { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); font-size: 13px; font-weight: 800; }
 .tc-badge svg { width: 16px; height: 16px; }
-.tc-note { padding: 16px 18px; border-radius: 20px; background: var(--warm-soft); color: var(--ink); }
-.tc-note b { display: block; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: color-mix(in srgb, var(--warm) 60%, var(--ink)); margin-bottom: 4px; }
-.tc-fb h3 { font-size: 16px; display: flex; align-items: center; gap: 8px; margin-top: 16px; }
-.tc-fb h3:first-child { margin-top: 0; }
-.tc-fb h3 .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); }
-.tc-fb h3 .dot.work { background: var(--primary); }
-.tc-fb h3 .dot.next { background: var(--warm); }
+.tc-fb :is(h3, h4) { font-size: 16px; display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+.tc-fb :is(h3, h4):first-child { margin-top: 0; }
+.tc-fb :is(h3, h4) .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); }
+.tc-fb :is(h3, h4) .dot.work { background: var(--primary); }
+.tc-fb :is(h3, h4) .dot.next { background: var(--warm); }
 .tc-fb ul { margin: 8px 0 0; padding-inline-start: 20px; }
 .tc-fb li { margin: 6px 0; }
 .tc-fb p { margin: 6px 0 0; }
@@ -212,3 +210,31 @@ main.wrap.still > * { animation: none; }
 .tc-name { font-size: 28px; margin: 0; }
 @media (max-width: 999px) { .tc-name { display: none; } }
 #pHist > .tc-group:first-of-type { margin-top: 26px; }
+/* A talk's row: what it is, which session, when */
+.tc-talk > summary .k { position: relative; width: 68px; height: 68px; border-radius: 20px; align-content: center; gap: 3px; background: linear-gradient(145deg, #3F6E5A, #24483B); color: #fff; }
+.tc-talk > summary .k.voice { background: linear-gradient(145deg, #C4683F, #96452C); }
+.tc-talk > summary .k svg { width: 26px; height: 26px; }
+.tc-talk > summary .k i { font-style: normal; font-size: 12px; font-weight: 700; line-height: 1; }
+.tc-talk > summary { align-items: center; gap: 16px; }
+.tc-talk > summary:hover b { color: var(--accent); }
+.tc-talk > summary b { font-size: 18px; line-height: 1.3; }
+.tc-talk > summary .topic { display: block; color: var(--text); font-size: 14.5px; }
+.tc-talk > summary .when { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 5px 0 8px; color: var(--muted); font-size: 14px; font-weight: 600; }
+.tc-talk > summary .when span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.tc-talk > summary .when svg { width: 16px; height: 16px; color: var(--accent); }
+.tc-hint { margin: 0; color: var(--muted); font-size: 14.5px; }
+.tc-talk { scroll-margin-top: 90px; }
+@media (max-width: 520px) { .tc-talk > summary { flex-wrap: nowrap; align-items: flex-start; gap: 12px; } .tc-talk > summary .t { flex: 1; } .tc-talk > summary .chip { margin: 0; } .tc-talk > summary .k { width: 58px; height: 58px; border-radius: 17px; } .tc-talk > summary::after { margin-top: 10px; } }
+/* What the coach said, what the AI said */
+.tc-said h3 { display: flex; align-items: center; gap: 10px; font-size: 18px; }
+.tc-said .who { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--soft); color: var(--accent); }
+.tc-said .who svg { width: 20px; height: 20px; }
+section.tc-said { padding: 18px; border-radius: 22px; border: 1px solid var(--border); }
+section.tc-said.coach { background: var(--warm-soft); border-color: transparent; }
+section.tc-said.coach .who { background: var(--primary); color: var(--on-primary); }
+.tc-said .say { margin: 12px 0 0; color: var(--ink); font-size: 17px; line-height: 1.55; }
+.tc-said .tc-ta { margin-top: 12px; }
+.tc-said .by { margin: 2px 0 14px 46px; color: var(--muted); font-size: 13.5px; }
+.tc-said .tc-fb { margin-top: 16px; }
+.tc-said .tc-soon { margin-top: 16px; }
+.tc-said + .tc-badge { margin-top: 12px; }
