@@ -58,11 +58,13 @@
     }).join('') + '</ul><p class="tc-empty" id="noMatch" hidden>Nobody matches that search.</p>' : '<p class="tc-empty">Add the first attendee below.</p>';
   }
 
-  // Find anyone with an account and add them, without leaving the page. What
+  // Find anyone with an account as you type, without leaving the page. What
   // was already found narrows down at once while the server looks for more.
   var found = {}; // query -> accounts, for this visit
-  function bindUserSearch(onAdded) {
-    var input = document.getElementById('uSearch'), box = document.getElementById('uList');
+  // o: {input, box: ids, none: text when nobody matches, action(u): the
+  // button's HTML, pick(u, btn): its click}.
+  function bindUserSearch(o) {
+    var input = document.getElementById(o.input), box = document.getElementById(o.box);
     var timer = null, latest = '';
     var matches = function (u, q) {
       var hay = (u.name + ' ' + u.email).toLowerCase();
@@ -71,9 +73,9 @@
     var show = function (list, q, more) {
       box.innerHTML = list.length ? '<ul class="tc-list">' + list.map(function (u) {
         return '<li><div class="tc-item" style="cursor:default"><span class="k">' + ICON.user + '</span><span class="t"><b>' + esc(u.name || u.email.split('@')[0]) + '</b><small>' + esc(u.email) + '</small></span>' +
-          (u.traineeId ? '<a class="btn btn-ghost btn-sm" href="#t=' + u.traineeId + '">Open</a>' : '<button class="btn btn-primary btn-sm" type="button" data-uid="' + esc(u.uid) + '">Add</button>') + '</div></li>';
+          o.action(u) + '</div></li>';
       }).join('') + '</ul>' + (list.length >= 20 ? '<p class="cr-msg">Showing the first 20. Type more to narrow it down.</p>' : '')
-        : '<p class="tc-empty">' + (more ? 'Searching...' : q ? 'No account matches that. You can add them by name below.' : 'Nobody has signed up yet.') + '</p>';
+        : '<p class="tc-empty">' + (more ? 'Searching...' : q ? o.none : 'Nobody has signed up yet.') + '</p>';
     };
     var run = function () {
       var q = input.value.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -98,18 +100,16 @@
     box.addEventListener('click', function (e) {
       var b = e.target.closest('[data-uid]');
       if (!b || b.disabled) return;
-      b.disabled = true;
-      S.api('/v1/admin/coach/trainees', { method: 'POST', body: { uid: b.dataset.uid } }).then(function (r) {
-        if (!r || r.status !== 201) { b.disabled = false; return fail(r); }
-        var t = r.body;
-        Object.keys(found).forEach(function (k) { found[k].forEach(function (u) { if (u.uid === b.dataset.uid) u.traineeId = t.id; }); });
-        if (!trainee(t.id)) data.trainees.push(t);
-        data.trainees.sort(function (a, c) { return name(a).toLowerCase() < name(c).toLowerCase() ? -1 : 1; });
-        b.outerHTML = '<a class="btn btn-ghost btn-sm" href="#t=' + t.id + '">Open</a>';
-        S.toast(name(t) + ' is added.');
-        onAdded();
-      });
+      var u = null;
+      Object.keys(found).forEach(function (k) { found[k].forEach(function (x) { if (x.uid === b.dataset.uid) u = x; }); });
+      if (u) o.pick(u, b);
     });
+  }
+  // An attendee the server just made or changed: put it in the lists on the page.
+  function keepTrainee(t, uid) {
+    if (trainee(t.id)) Object.assign(trainee(t.id), t); else data.trainees.push(t);
+    data.trainees.sort(function (a, c) { return name(a).toLowerCase() < name(c).toLowerCase() ? -1 : 1; });
+    Object.keys(found).forEach(function (k) { found[k].forEach(function (u) { if (u.uid === uid) u.traineeId = t.id; }); });
   }
 
   function homeView() {
@@ -143,9 +143,10 @@
       '<div class="tc-two"><label class="tc-field"><span>First name</span><input class="tc-in" id="fn" autocomplete="off"></label>' +
       '<label class="tc-field"><span>Last name</span><input class="tc-in" id="ln" autocomplete="off"></label></div>' +
       '<button class="btn btn-primary" style="margin-top:14px" type="button" id="addT">Add attendee</button></details></div>' +
-      '<div class="card"><h2 style="font-size:19px">Let someone record on their own phone</h2>' +
-      '<p class="tc-empty">They need an account. Type the email they sign in with, and recording opens for them for 1 hour (3 recordings). It also unlocks their section.</p>' +
-      '<div class="tc-copy"><input class="tc-in" id="winEmail" type="email" placeholder="their@email.com"><button class="btn btn-primary btn-sm" type="button" id="winOpen">Open 1 hour</button></div></div>';
+      '<div class="card"><h2 class="tc-title">Let someone record on their own phone</h2>' +
+      '<p class="tc-empty" style="margin-bottom:12px">Pick them and recording opens on their account for 1 hour (3 recordings at most).</p>' +
+      '<input class="tc-in" id="wSearch" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Start typing their name or email" aria-label="Who can record on their own phone" aria-controls="wList">' +
+      '<div id="wList" class="tc-found" aria-live="polite"></div></div>';
 
     document.getElementById('sessSel').addEventListener('change', function (e) { S.store(SESSION_KEY, e.target.value || null); });
     document.getElementById('sessAdd').addEventListener('click', function () {
@@ -174,10 +175,46 @@
     search.addEventListener('input', filter);
     search.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
     filter();
-    bindUserSearch(function () {
+    var refreshRows = function () {
       document.getElementById('tWrap').innerHTML = attendeeRows();
       document.getElementById('tCount').textContent = data.trainees.length;
       filter();
+    };
+    var openLink = function (id) { return '<a class="btn btn-ghost btn-sm" href="#t=' + id + '">Open</a>'; };
+    bindUserSearch({
+      input: 'uSearch', box: 'uList', none: 'No account matches that. You can add them by name below.',
+      action: function (u) { return u.traineeId ? openLink(u.traineeId) : '<button class="btn btn-primary btn-sm" type="button" data-uid="' + esc(u.uid) + '">Add</button>'; },
+      pick: function (u, b) {
+        b.disabled = true;
+        S.api('/v1/admin/coach/trainees', { method: 'POST', body: { uid: u.uid } }).then(function (r) {
+          if (!r || r.status !== 201) { b.disabled = false; return fail(r); }
+          keepTrainee(r.body, u.uid);
+          b.outerHTML = openLink(r.body.id);
+          S.toast(name(r.body) + ' is added.');
+          refreshRows();
+        });
+      }
+    });
+    // Recording on their own phone: one click opens it for that person.
+    var openChip = function (w) { return '<span class="chip ok">Open, ' + Math.max(1, Math.ceil((new Date(w.closesAt) - Date.now()) / 60000)) + ' min left</span>'; };
+    var openFor = function (email, uid, b) {
+      b.disabled = true;
+      S.api('/v1/admin/coach/windows', { method: 'POST', body: { email: email } }).then(function (r) {
+        if (!r || r.status !== 200) { b.disabled = false; return fail(r); }
+        S.toast('Recording is open for ' + email + ' for 1 hour.');
+        keepTrainee(r.body.trainee, uid);
+        data.requests = (data.requests || []).filter(function (x) { return x.email !== email; });
+        b.outerHTML = openChip(r.body.window);
+        refreshRows();
+      });
+    };
+    bindUserSearch({
+      input: 'wSearch', box: 'wList', none: 'No account matches that. They need to sign up first, then they show up here.',
+      action: function (u) {
+        var t = u.traineeId && trainee(u.traineeId), w = t && t.window;
+        return w && w.open && new Date(w.closesAt) > Date.now() ? openChip(w) : '<button class="btn btn-primary btn-sm" type="button" data-uid="' + esc(u.uid) + '">Open 1 hour</button>';
+      },
+      pick: function (u, b) { openFor(u.email, u.uid, b); }
     });
     document.getElementById('addT').addEventListener('click', function () {
       var fn = document.getElementById('fn').value.trim(), ln = document.getElementById('ln').value.trim();
@@ -188,18 +225,7 @@
         location.hash = '#t=' + r.body.id;
       });
     });
-    var openFor = function (email, btn) {
-      if (!email) { S.toast('Type their email.'); return; }
-      btn.disabled = true;
-      S.api('/v1/admin/coach/windows', { method: 'POST', body: { email: email } }).then(function (r) {
-        btn.disabled = false;
-        if (!r || r.status !== 200) return fail(r);
-        S.toast('Recording is open for ' + email + ' for 1 hour.');
-        load();
-      });
-    };
-    document.getElementById('winOpen').addEventListener('click', function (e) { openFor(document.getElementById('winEmail').value.trim(), e.currentTarget); });
-    main.querySelectorAll('[data-open-email]').forEach(function (b) { b.addEventListener('click', function () { openFor(b.dataset.openEmail, b); }); });
+    main.querySelectorAll('[data-open-email]').forEach(function (b) { b.addEventListener('click', function () { openFor(b.dataset.openEmail, null, b); }); });
   }
 
   // ------------------------------------------------------------ attendee

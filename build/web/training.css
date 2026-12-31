@@ -238,3 +238,4 @@ section.tc-said.coach .who { background: var(--primary); color: var(--on-primary
 .tc-said .tc-fb { margin-top: 16px; }
 .tc-said .tc-soon { margin-top: 16px; }
 .tc-said + .tc-badge { margin-top: 12px; }
+.tc-item .btn { flex: none; white-space: nowrap; }
