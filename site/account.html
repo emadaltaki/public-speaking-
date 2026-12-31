@@ -330,7 +330,8 @@
         var fmt = new Intl.DateTimeFormat(S.lang === 'ar' ? 'ar' : 'en-CA', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
         S.api('/v1/speech/reports?limit=50').then(function (r) {
           // Nothing to show until the backend has the reports route.
-          if (!r || r.status !== 200) return;
+          // Hidden for now, like the AI Speech Coach itself, except for the coach.
+          if (!r || r.status !== 200 || !S.aiCoachOn()) return;
           var list = (r.body && r.body.reports) || [];
           var html = '<div class="card" style="margin-top:16px"><h2>' + esc(S.t('aSpeech')) + '</h2>';
           if (!list.length) {
