@@ -50,6 +50,89 @@
     }
   }
 
+  // ------------------------------------------------------------ session picker
+  // A menu of sessions that ends in "New session", made right there and
+  // picked at once. o: {id, value, label, none: the first option's text,
+  // skip(session), hideLabel}. on[id](value) runs after each pick.
+  var on = {};
+  function pickerOptions(value, none, skip) {
+    return '<option value="">' + esc(none) + '</option>' + (data.sessions || []).filter(function (x) { return !skip || !skip(x); }).map(function (x) {
+      return '<option value="' + x.id + '"' + (String(x.id) === String(value) ? ' selected' : '') + '>' + esc(x.title) + ' · ' + esc(day(x.heldOn)) + '</option>';
+    }).join('') + '<option value="new">+ New session</option>';
+  }
+  function picker(o) {
+    return '<div class="tc-pickbox"><label class="tc-field"><span' + (o.hideLabel ? ' class="sr-only"' : '') + '>' + esc(o.label) + '</span><select class="tc-sel" id="' + o.id + '" data-picker data-none="' + esc(o.none) + '" data-was="' + esc(o.value || '') + '">' +
+      pickerOptions(o.value, o.none, o.skip) + '</select></label><div class="tc-newsess" hidden></div></div>';
+  }
+  function newSessionForm() {
+    return '<div class="tc-two"><label class="tc-field"><span>Session name</span><input class="tc-in" data-ns="title" placeholder="e.g. Mississauga evening group" autocomplete="off"></label>' +
+      '<label class="tc-field"><span>Date</span><input class="tc-in" data-ns="date" type="date" value="' + today() + '"></label></div>' +
+      '<div class="btn-row" style="justify-content:flex-start;margin-top:12px"><button class="btn btn-primary btn-sm" type="button" data-ns="add">Create session</button><button class="btn btn-ghost btn-sm" type="button" data-ns="cancel">Cancel</button></div>';
+  }
+  // The new session, once it's saved and in the lists.
+  function createSession(box, btn) {
+    var title = box.querySelector('[data-ns="title"]').value.trim(), date = box.querySelector('[data-ns="date"]').value;
+    if (!title) { S.toast('Give the session a name.'); return Promise.resolve(null); }
+    if (!date) { S.toast('Pick a date.'); return Promise.resolve(null); }
+    btn.disabled = true;
+    return S.api('/v1/admin/coach/sessions', { method: 'POST', body: { title: title, heldOn: date } }).then(function (r) {
+      btn.disabled = false;
+      if (!r || r.status !== 201) { fail(r); return null; }
+      data.sessions = (data.sessions || []).concat({ id: r.body.id, title: r.body.title || title, heldOn: r.body.heldOn || date });
+      data.sessions.sort(function (a, b) { return a.heldOn === b.heldOn ? b.id - a.id : a.heldOn < b.heldOn ? 1 : -1; });
+      return sessionById(r.body.id);
+    });
+  }
+  function picked(sel, value) {
+    sel.value = value;
+    sel.dataset.was = value;
+    if (on[sel.id]) on[sel.id](value);
+  }
+  main.addEventListener('change', function (e) {
+    var sel = e.target;
+    if (!sel.matches || !sel.matches('[data-picker]')) return;
+    var form = sel.closest('.tc-pickbox').querySelector('.tc-newsess');
+    form.hidden = sel.value !== 'new';
+    form.innerHTML = form.hidden ? '' : newSessionForm();
+    if (form.hidden) picked(sel, sel.value); else form.querySelector('input').focus();
+  });
+  main.addEventListener('click', function (e) {
+    var b = e.target.closest('.tc-pickbox [data-ns="add"], .tc-pickbox [data-ns="cancel"]');
+    if (!b) return;
+    var box = b.closest('.tc-pickbox'), sel = box.querySelector('select'), form = box.querySelector('.tc-newsess');
+    var shut = function () { form.hidden = true; form.innerHTML = ''; };
+    if (b.dataset.ns === 'cancel') { sel.value = sel.dataset.was; return shut(); }
+    createSession(form, b).then(function (x) {
+      if (!x || !box.isConnected) return;
+      shut();
+      sel.innerHTML = pickerOptions(x.id, sel.dataset.none);
+      picked(sel, String(x.id));
+    });
+  });
+  main.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' || !e.target.closest('.tc-newsess') || e.target.tagName !== 'INPUT') return;
+    e.preventDefault();
+    e.target.closest('.tc-newsess').querySelector('[data-ns="add"]').click();
+  });
+  // Where the next recording goes. Every such menu on the page agrees.
+  var GOES = ['recSess', 'reqSess', 'winSess'];
+  function goesTo(id) {
+    var x = session();
+    return picker({ id: id, value: x ? x.id : '', label: 'Session', none: 'No session' });
+  }
+  function setSession(value) {
+    S.store(SESSION_KEY, value ? String(value) : null);
+    GOES.forEach(function (id) {
+      var sel = document.getElementById(id);
+      if (!sel || sel.value === 'new') return;
+      sel.innerHTML = pickerOptions(value, 'No session');
+      sel.dataset.was = value || '';
+    });
+  }
+  on.reqSess = on.winSess = setSession;
+  function sessionId() { var x = session(); return x ? x.id : 0; }
+  function sessionName(id) { var x = sessionById(id); return x ? x.title : 'No session'; }
+
   // ------------------------------------------------------------ home
   function attendeeRows() {
     var all = data.trainees || [];
@@ -58,14 +141,16 @@
       var sub = t.linked ? (t.email || 'Account linked') : 'No account yet';
       return '<li data-q="' + esc((name(t) + ' ' + (t.email || '')).toLowerCase()) + '"><a class="tc-item" href="#t=' + t.id + '"><span class="k">' + ICON.user + '</span><span class="t"><b>' + esc(name(t)) + '</b><small>' + esc(windowText(t.window) || sub) + '</small></span>' +
         (up ? '<span class="chip muted">Uploading</span>' : t.toReview ? '<span class="chip wait">' + t.toReview + ' to review</span>' : t.recordings ? '<span class="chip muted">' + t.recordings + ' talk' + (t.recordings === 1 ? '' : 's') + '</span>' : '') + '</a></li>';
-    }).join('') + '</ul><p class="tc-empty" id="noMatch" hidden>Nobody matches that search.</p>' : '<p class="tc-empty">Add the first attendee below.</p>';
+    }).join('') + '</ul><p class="tc-empty" id="noMatch" hidden>No attendee with that name yet.</p>' : '<p class="tc-empty">Add the first attendee below.</p>';
   }
 
   // Find anyone with an account as you type, without leaving the page. What
   // was already found narrows down at once while the server looks for more.
   var found = {}; // query -> accounts, for this visit
   // o: {input, box: ids, none: text when nobody matches, action(u): the
-  // button's HTML, pick(u, btn): its click, extra(match): more people to list}.
+  // button's HTML, pick(u, btn): its click, extra(match): more people to list,
+  // keep(u): who to list, head: a line above them, quiet: nothing to show
+  // without a search or a match}.
   function bindUserSearch(o) {
     var input = document.getElementById(o.input), box = document.getElementById(o.box);
     var timer = null, latest = '';
@@ -75,9 +160,11 @@
     };
     var listed = [];
     var show = function (list, q, more) {
+      if (o.keep) list = list.filter(o.keep);
       if (o.extra) list = o.extra(function (u) { return !q || matches(u, q); }).concat(list);
       listed = list;
-      box.innerHTML = list.length ? '<ul class="tc-list">' + list.map(function (u) {
+      if (o.quiet && (!q || !list.length)) { box.innerHTML = ''; return; }
+      box.innerHTML = list.length ? (o.head ? '<p class="tc-under">' + o.head + '</p>' : '') + '<ul class="tc-list">' + list.map(function (u) {
         return '<li><div class="tc-item" style="cursor:default"><span class="k">' + ICON.user + '</span><span class="t"><b>' + esc(u.name || u.email.split('@')[0]) + '</b><small>' + esc(u.email || 'No account yet') + '</small></span>' +
           o.action(u) + '</div></li>';
       }).join('') + '</ul>' + (list.length >= 20 ? '<p class="cr-msg">Showing the first 20. Type more to narrow it down.</p>' : '')
@@ -123,16 +210,19 @@
     return (data.requests || []).filter(function (r) { return (r.email || '').toLowerCase() !== mine; });
   }
   function requestRows() {
-    var reqs = requests();
-    return !reqs.length ? '' : '<div class="card tc-asks"><div class="tc-h"><h2>' + ICON.mic + 'Asking to record on their phone</h2><span class="chip">' + reqs.length + '</span></div>' +
-      '<p class="tc-empty">Open it and the record buttons appear on their phone for 1 hour.</p><ul class="tc-list">' + reqs.map(function (r) {
-        return '<li><div class="tc-item" style="cursor:default"><span class="k">' + ICON.user + '</span><span class="t"><b>' + esc(r.name || r.email) + '</b><small>' + esc(r.email) + '</small></span>' +
-          '<button class="btn btn-primary btn-sm" type="button" data-open-email="' + esc(r.email) + '">Open 1 hour</button></div></li>';
-      }).join('') + '</ul></div>';
+    return requests().map(function (r) {
+      return '<li><div class="tc-item" style="cursor:default"><span class="k">' + ICON.user + '</span><span class="t"><b>' + esc(r.name || r.email) + '</b><small>' + esc(r.email) + '</small></span>' +
+        '<button class="btn btn-primary btn-sm" type="button" data-open-email="' + esc(r.email) + '">Open 1 hour</button></div></li>';
+    }).join('');
   }
   function showRequests() {
     var n = requests().length, box = document.getElementById('reqs');
-    if (box) box.innerHTML = requestRows();
+    if (box && !n) box.innerHTML = '';
+    if (box && n) {
+      if (!box.firstChild) box.innerHTML = '<div class="card tc-asks"><div class="tc-h"><h2>' + ICON.mic + 'Asking to record on their phone</h2><span class="chip"></span></div>' + goesTo('reqSess') + '<ul class="tc-list" style="margin-top:8px"></ul></div>';
+      box.querySelector('.chip').textContent = n;
+      box.querySelector('ul').innerHTML = requestRows();
+    }
     document.title = (n ? '(' + n + ') ' : '') + TITLE;
   }
   var TITLE = document.title, asked = 0;
@@ -158,31 +248,26 @@
       var who = peopleAt(x.id), wait = who.reduce(function (n, t) { return n + at(t, x.id).toReview; }, 0);
       return '<li><a class="tc-item" href="#s=' + x.id + '"><span class="k">' + T.ICON.day + '</span><span class="t"><b>' + esc(x.title) + '</b><small>' + esc(day(x.heldOn)) + ' · ' + (who.length === 1 ? '1 person' : who.length + ' people') + '</small></span>' +
         (wait ? '<span class="chip wait">' + wait + ' to review</span>' : '') + '</a></li>';
-    }).join('') + '</ul>' : '<p class="tc-empty">No sessions yet. Add the first one below.</p>';
+    }).join('') + '</ul>' : '<p class="tc-empty">No sessions yet. Make the first one to start.</p>';
   }
 
-  // Two tabs: Sessions (who came to each one) and People (everyone).
+  // Two tabs: Sessions (who came to each one) and Attendees (everyone).
   var HOME_KEY = 'speakupfearless.coachHome';
   function homeView() {
-    var q = (S.store('speakupfearless.coachSearch') || '').toLowerCase();
-    main.innerHTML = '<div id="reqs" aria-live="polite">' + requestRows() + '</div>' +
-      '<div><span class="eyebrow">Coach admin <span class="admin-chip">ADMIN</span></span><h1 class="page-title">Training with a coach</h1></div>' +
+    main.innerHTML = '<div id="reqs" aria-live="polite"></div>' +
+      '<h1 class="page-title">Coach admin</h1>' +
       (data.storageReady ? '' : '<div class="tc-warn"><b>Video storage isn\'t set up yet.</b> You can add sessions and attendees, but recording stays off until the storage settings are added on the server.</div>') +
-      '<div class="tc-tabs two" role="tablist" aria-label="Coach admin"><button type="button" role="tab" data-home="sessions">' + T.ICON.day + 'Sessions</button><button type="button" role="tab" data-home="people">' + ICON.user + 'People</button></div>' +
-      '<div class="stack" data-pane="sessions"><div class="card">' + sessionRows() +
-      '<details style="margin-top:12px"' + ((data.sessions || []).length ? '' : ' open') + '><summary class="link">+ New session</summary><div class="tc-two"><label class="tc-field"><span>Name</span><input class="tc-in" id="sessTitle" placeholder="e.g. Mississauga evening group"></label>' +
-      '<label class="tc-field"><span>Date</span><input class="tc-in" id="sessDate" type="date" value="' + today() + '"></label></div>' +
-      '<button class="btn btn-primary btn-sm" style="margin-top:12px" type="button" id="sessAdd">Add session</button></details></div></div>' +
-      '<div class="stack" data-pane="people"><div class="card"><div class="tc-h"><h2>Attendees</h2><span class="chip muted" id="tCount">' + (data.trainees || []).length + '</span></div>' +
-      '<input class="tc-in tc-search" id="search" placeholder="Search by name or email" value="' + esc(q) + '">' +
-      '<div id="tWrap">' + attendeeRows() + '</div></div>' +
-      '<div class="card"><h2 class="tc-title">Add an attendee</h2>' +
-      '<input class="tc-in" id="uSearch" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search everyone with an account: name or email" aria-label="Search everyone with an account" aria-controls="uList">' +
-      '<div id="uList" class="tc-found" aria-live="polite"></div>' + byNameHTML('Add attendee') + '</div>' +
-      '<div class="card"><h2 class="tc-title">Let someone record on their own phone</h2>' +
-      '<p class="tc-empty" style="margin-bottom:12px">Pick them and recording opens on their account for 1 hour (3 recordings at most).</p>' +
-      '<input class="tc-in" id="wSearch" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Start typing their name or email" aria-label="Who can record on their own phone" aria-controls="wList">' +
-      '<div id="wList" class="tc-found" aria-live="polite"></div></div></div>';
+      '<div class="tc-tabs two" role="tablist" aria-label="Coach admin"><button type="button" role="tab" data-home="sessions">' + T.ICON.day + 'Sessions</button><button type="button" role="tab" data-home="people">' + ICON.user + 'Attendees</button></div>' +
+      '<div class="stack" data-pane="sessions"><div class="card"><div class="tc-h"><h2>Your sessions</h2><button class="btn btn-primary btn-sm" type="button" id="sessNew" aria-expanded="false">+ New session</button></div>' +
+      '<div class="tc-newsess" id="homeNew" hidden></div>' + sessionRows() + '</div></div>' +
+      '<div class="stack" data-pane="people"><div class="card"><div class="tc-h"><h2>Everyone</h2><span class="chip muted" id="tCount">' + (data.trainees || []).length + '</span></div>' +
+      '<input class="tc-in tc-search" id="search" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Find or add: name or email" aria-label="Find or add someone" aria-controls="tWrap uList">' +
+      '<div id="tWrap">' + attendeeRows() + '</div><div id="uList" class="tc-found" aria-live="polite"></div>' + byNameHTML('Add attendee') + '</div>' +
+      '<details class="card tc-more"><summary><h2>Open recording on someone\'s phone</h2></summary>' +
+      '<p class="tc-empty">They can record or upload for 1 hour, 3 recordings at most.</p>' + goesTo('winSess') +
+      '<label class="tc-field"><span>Who</span><input class="tc-in" id="wSearch" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Start typing a name or email" aria-controls="wList"></label>' +
+      '<div id="wList" class="tc-found" aria-live="polite"></div></details></div>';
+    showRequests();
 
     var showTab = function (k) {
       main.querySelectorAll('[data-home]').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.home === k); });
@@ -192,23 +277,24 @@
       b.addEventListener('click', function () { S.store(HOME_KEY, b.dataset.home); showTab(b.dataset.home); });
     });
     showTab(S.store(HOME_KEY) === 'people' ? 'people' : 'sessions');
-    document.getElementById('sessAdd').addEventListener('click', function () {
-      var title = document.getElementById('sessTitle').value.trim(), date = document.getElementById('sessDate').value;
-      if (!title) { S.toast('Give the session a name.'); return; }
-      S.api('/v1/admin/coach/sessions', { method: 'POST', body: { title: title, heldOn: date } }).then(function (r) {
-        if (!r || r.status !== 201) return fail(r);
-        S.store(SESSION_KEY, String(r.body.id));
-        r.body.heldOn = r.body.heldOn || date;
-        data.sessions.unshift(r.body);
-        data.sessions.sort(function (a, b) { return a.heldOn === b.heldOn ? b.id - a.id : a.heldOn < b.heldOn ? 1 : -1; });
-        location.hash = '#s=' + r.body.id;
-      });
+    var form = document.getElementById('homeNew'), sessNew = document.getElementById('sessNew');
+    var openForm = function (yes) {
+      form.hidden = !yes;
+      form.innerHTML = yes ? newSessionForm() : '';
+      sessNew.setAttribute('aria-expanded', yes);
+      if (yes) form.querySelector('input').focus();
+    };
+    sessNew.addEventListener('click', function () { openForm(form.hidden); });
+    form.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.ns === 'cancel') return openForm(false);
+      createSession(form, b).then(function (x) { if (x) location.hash = '#s=' + x.id; });
     });
     var search = document.getElementById('search');
     // Filter the list in place, so typing never redraws the page.
     var filter = function () {
       var v = search.value.trim().toLowerCase(), shown = 0;
-      S.store('speakupfearless.coachSearch', v || null);
       main.querySelectorAll('#tList > li').forEach(function (li) {
         var ok = !v || li.getAttribute('data-q').indexOf(v) >= 0;
         li.hidden = !ok;
@@ -216,6 +302,7 @@
       });
       var nm = document.getElementById('noMatch');
       if (nm) nm.hidden = shown > 0 || !v;
+      if (!v) document.getElementById('uList').innerHTML = '';
     };
     search.addEventListener('input', filter);
     search.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
@@ -225,18 +312,19 @@
       document.getElementById('tCount').textContent = data.trainees.length;
       filter();
     };
-    var openLink = function (id) { return '<a class="btn btn-ghost btn-sm" href="#t=' + id + '">Open</a>'; };
+    // The same box finds people who have an account but aren't attendees yet.
     bindUserSearch({
-      input: 'uSearch', box: 'uList', none: 'No account matches that. You can add them by name below.',
-      action: function (u) { return u.traineeId ? openLink(u.traineeId) : '<button class="btn btn-primary btn-sm" type="button" data-uid="' + esc(u.uid) + '">Add</button>'; },
+      input: 'search', box: 'uList', head: 'Has an account, not added yet', quiet: true,
+      keep: function (u) { return !u.traineeId; },
+      action: function (u) { return '<button class="btn btn-primary btn-sm" type="button" data-uid="' + esc(u.uid) + '">Add</button>'; },
       pick: function (u, b) {
         b.disabled = true;
         S.api('/v1/admin/coach/trainees', { method: 'POST', body: { uid: u.uid } }).then(function (r) {
           if (!r || r.status !== 201) { b.disabled = false; return fail(r); }
           keepTrainee(r.body, u.uid);
-          b.outerHTML = openLink(r.body.id);
-          S.toast(name(r.body) + ' is added.', true);
+          if (!b.isConnected) return;
           refreshRows();
+          search.dispatchEvent(new Event('input')); // moves from the lower list to the upper one
         });
       }
     });
@@ -244,9 +332,9 @@
     var openChip = function (w) { return '<span class="chip ok">Open, ' + Math.max(1, Math.ceil((new Date(w.closesAt) - Date.now()) / 60000)) + ' min left</span>'; };
     var openFor = function (email, uid, b) {
       b.disabled = true;
-      S.api('/v1/admin/coach/windows', { method: 'POST', body: { email: email } }).then(function (r) {
+      S.api('/v1/admin/coach/windows', { method: 'POST', body: { email: email, sessionId: sessionId() } }).then(function (r) {
         if (!r || r.status !== 200) { b.disabled = false; return fail(r); }
-        S.toast('Recording is open for ' + email + ' for 1 hour.', true);
+        S.toast('Open for 1 hour. Goes to: ' + sessionName(r.body.window.sessionId), true);
         keepTrainee(r.body.trainee, uid);
         asked++; // a check already on its way would bring the request back
         data.requests = (data.requests || []).filter(function (x) { return x.email !== email; });
@@ -411,8 +499,7 @@
     document.getElementById('pick').innerHTML = around(id).map(function (x) {
       return '<option value="' + x.id + '"' + (x === t ? ' selected' : '') + '>' + esc(name(x)) + (x.toReview ? ' (' + x.toReview + ' to review)' : '') + '</option>';
     }).join('');
-    var rs = document.getElementById('recSess');
-    if (sid) { S.store(SESSION_KEY, sid); if (rs) rs.value = sid; }
+    if (sid) setSession(sid);
     histCount(t);
     sessionPicks(t);
     onlySession();
@@ -422,17 +509,14 @@
     var box = document.getElementById('hSess'), sid = inSession();
     if (!box) return;
     var came = (data.sessions || []).filter(function (x) { return at(t, x.id); });
-    var rest = (data.sessions || []).filter(function (x) { return !at(t, x.id); });
     var pill = function (href, on, a, b) { return '<a href="' + href + '"' + (on ? ' aria-current="true"' : '') + '><b>' + a + '</b><small>' + b + '</small></a>'; };
     box.innerHTML = '<div class="tc-picks">' + pill(link(t.id, 'history', ''), !sid, 'All sessions', talks(t.recordings || 0)) + came.map(function (x) {
       var n = at(t, x.id).talks;
       return pill(link(t.id, 'history', x.id), sid === String(x.id), esc(x.title), esc(day(x.heldOn)) + ' · ' + (n ? talks(n) : 'no talk'));
     }).join('') + '</div>' +
-      (rest.length && !sid ? '<select class="tc-sel" id="addSess" aria-label="Add ' + esc(t.firstName) + ' to a session"><option value="">+ Add ' + esc(t.firstName) + ' to a session</option>' + rest.map(function (x) {
-        return '<option value="' + x.id + '">' + esc(x.title) + ' · ' + esc(day(x.heldOn)) + '</option>';
-      }).join('') + '</select>' : '');
-    var on = box.querySelector('[aria-current]');
-    if (on) on.parentNode.scrollLeft = on.offsetLeft - on.parentNode.offsetLeft - 20;
+      (sid ? '' : picker({ id: 'addSess', label: 'Add ' + t.firstName + ' to a session', hideLabel: true, none: '+ Add ' + t.firstName + ' to a session', skip: function (x) { return at(t, x.id); } }));
+    var cur = box.querySelector('[aria-current]');
+    if (cur) cur.parentNode.scrollLeft = cur.offsetLeft - cur.parentNode.offsetLeft - 20;
   }
   // Within a session, only its talks: no overall progress or details.
   function onlySession() {
@@ -454,7 +538,6 @@
   function traineeView(id) {
     var t = trainee(id);
     if (!t) { location.hash = ''; return; }
-    var sess = session();
     shown = null;
     clearTimeout(refreshTimer);
     if (!main.querySelector('.tc-split')) {
@@ -472,10 +555,8 @@
       '<a data-part="history" href="#">' + ICON.clock + '<span>History</span><span id="histCount"></span></a></nav>' +
       // Record: here, or on their own phone
       '<div class="stack" id="pRec">' +
-      '<div class="card tc-rec" id="recCard"><h2 class="tc-title">Add a recording</h2>' +
-      ((data.sessions || []).length ? '<label class="tc-field" style="margin-top:0"><span>Session</span><select class="tc-sel" id="recSess"><option value="">No session</option>' + data.sessions.map(function (x) {
-        return '<option value="' + x.id + '"' + (sess && sess.id === x.id ? ' selected' : '') + '>' + esc(x.title) + ' · ' + esc(x.heldOn) + '</option>';
-      }).join('') + '</select></label>' : '') +
+      '<div class="card tc-goes">' + goesTo('recSess') + '</div>' +
+      '<div class="card tc-rec" id="recCard"><h2 class="tc-title">Record or upload here</h2>' +
       '<label class="tc-field"><span>Topic (optional)</span><input class="tc-in" id="topic" placeholder="What the talk is about"></label>' +
       '<div class="btn-row rec-row" style="margin-top:16px"><button class="btn btn-primary" type="button" data-rec="video">' + ICON.video + 'Record video</button>' +
       '<button class="btn btn-ghost" type="button" data-rec="audio">' + ICON.mic + 'Voice only</button>' +
@@ -492,19 +573,19 @@
       '<div class="btn-row" style="justify-content:space-between;margin-top:14px"><button class="btn btn-primary btn-sm" type="button" id="save">Save</button>' +
       '<button class="btn btn-danger btn-sm" type="button" id="del">Delete attendee</button></div></div></div></div>';
     showPart(id);
-    document.getElementById('hSess').addEventListener('change', function (e) {
-      if (e.target.id !== 'addSess' || !e.target.value) return;
-      var x = sessionById(e.target.value);
-      e.target.disabled = true;
-      attend(x.id, { traineeId: t.id }).then(function () {
-        if (onPage(t.id)) sessionPicks(t);
-      });
-    });
+    on.addSess = function (v) {
+      if (v) attend(v, { traineeId: t.id }).then(function () { if (onPage(t.id)) sessionPicks(t); });
+    };
     pane.querySelector('.tc-tabs').addEventListener('click', function (e) {
       if (e.target.closest('[data-part="history"]') && takeOpen()) { e.preventDefault(); S.toast('Send or cancel this recording first.'); }
     });
-    var rs = document.getElementById('recSess');
-    if (rs) rs.addEventListener('change', function () { S.store(SESSION_KEY, rs.value || null); });
+    // One menu for both ways to record. If their phone is already open, what
+    // they send from now on moves along.
+    on.recSess = function (v) {
+      setSession(v);
+      if (!t.window || !t.window.open || String(t.window.sessionId || '') === String(v)) return;
+      setWindow(t, 'session');
+    };
     document.getElementById('pick').addEventListener('change', function () {
       if (takeOpen()) { this.value = t.id; S.toast('Send or cancel this recording first.'); return; }
       location.hash = link(this.value, part());
@@ -536,6 +617,16 @@
     });
   }
 
+  function setWindow(t, action) {
+    S.api('/v1/admin/coach/trainees/' + t.id + '/window', { method: 'POST', body: { action: action, sessionId: sessionId() } }).then(function (r) {
+      if (!r || r.status !== 200) fail(r);
+      else {
+        if (r.body.trainee) Object.assign(t, r.body.trainee);
+        t.window = r.body.window;
+      }
+      if (onPage(t.id)) { renderAccount(t); sessionPicks(t); }
+    });
+  }
   function renderAccount(t) {
     var el = document.getElementById('acct');
     if (!el) return;
@@ -566,18 +657,12 @@
     var open = w && w.open;
     info.innerHTML = '<span class="chip ok">Account linked</span>' + esc(t.email || '') + ' <button class="link" type="button" id="unlink">Unlink account</button>';
     el.innerHTML = '<h2 class="tc-title">On their own phone</h2>' +
-      (open ? '<div class="tc-window">' + ICON.clock + '<span>' + esc(windowText(w)) + '</span></div>' : '<p class="tc-empty">Open recording for 1 hour and they can record or upload from their phone (3 recordings at most).</p>') +
+      (open ? '<div class="tc-window">' + ICON.clock + '<span>' + esc(windowText(w)) + '<br>Goes to: ' + esc(sessionName(w.sessionId)) + '</span></div>' : '<p class="tc-empty">Open recording for 1 hour and they can record or upload from their phone (3 recordings at most).</p>') +
       '<div class="btn-row" style="justify-content:flex-start;margin-top:12px">' +
       (open ? '<button class="btn btn-ghost btn-sm" type="button" data-win="extend">Add an hour</button><button class="btn btn-ghost btn-sm" type="button" data-win="close">Close now</button>'
             : '<button class="btn btn-primary btn-sm" type="button" data-win="open">Open 1 hour</button>') + '</div>';
     el.querySelectorAll('[data-win]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        S.api('/v1/admin/coach/trainees/' + t.id + '/window', { method: 'POST', body: { action: b.dataset.win } }).then(function (r) {
-          if (!r || r.status !== 200) return fail(r);
-          t.window = r.body.window;
-          renderAccount(t);
-        });
-      });
+      b.addEventListener('click', function () { b.disabled = true; setWindow(t, b.dataset.win); });
     });
     document.getElementById('unlink').addEventListener('click', function () {
       var b = this;
@@ -632,13 +717,13 @@
   }
 
   function startUpload(t, take, topic) {
-    var sess = session();
+    var sid = sessionId();
     var item = { label: (take.kind === 'audio' ? 'Voice' : 'Video') + ' · ' + R.fmt(take.duration), pct: 0, state: 'up' };
     (uploads[t.id] = uploads[t.id] || []).unshift(item);
     pending++;
     renderUploads(t.id);
     R.send('/v1/admin/coach/recordings', function (id) { return '/v1/admin/coach/recordings/' + id + '/uploaded'; },
-      { traineeId: t.id, sessionId: sess ? sess.id : 0, topic: topic }, take,
+      { traineeId: t.id, sessionId: sid, topic: topic }, take,
       function (f) { item.pct = f; renderUploads(t.id); })
       .then(function (res) {
         pending--;
@@ -693,7 +778,7 @@
       if (!el || !onPage(id)) return;
       if (!r || r.status !== 200) { if (shown === null) el.innerHTML = '<div class="card"><p class="tc-empty">Couldn\'t load the talks.</p></div>'; return; }
       var t = trainee(id);
-      if (t) { Object.assign(t, r.body.trainee); histCount(t); sessionPicks(t); }
+      if (t) { Object.assign(t, r.body.trainee); histCount(t); if (!document.querySelector('#hSess .tc-newsess:not([hidden])')) sessionPicks(t); }
       var recs = r.body.recordings;
       // Keep the list fresh while the AI works.
       if (recs.some(function (x) { return x.status === 'analysing' || x.status === 'uploading'; })) refreshList(id, 8000);
@@ -740,9 +825,7 @@
         : '<div class="tc-player"><video controls playsinline preload="metadata" src="' + esc(rec.playUrl) + '"></video></div>';
       var head = back + '<div><h1 class="page-title" style="font-size:26px">' + esc(rec.traineeName || 'Talk') + '</h1><div class="tc-meta">' +
         esc(dateLabel(rec.createdAt)) + (rec.durationSeconds ? ' · ' + R.fmt(rec.durationSeconds) : '') + ' <span id="recChip">' + statusChip(rec) + '</span>' + (rec.topic ? ' · ' + esc(rec.topic) : '') + '</div></div>' + player;
-      var moved = (data.sessions || []).length ? '<label class="tc-field" style="margin-top:0"><span>Session</span><select class="tc-sel" id="recMove"><option value="0">No session</option>' + data.sessions.map(function (x) {
-        return '<option value="' + x.id + '"' + (x.id === rec.sessionId ? ' selected' : '') + '>' + esc(x.title) + ' · ' + esc(day(x.heldOn)) + '</option>';
-      }).join('') + '</select></label>' : '';
+      var moved = '<div class="card tc-goes">' + picker({ id: 'recMove', value: rec.sessionId || '', label: 'Session', none: 'No session' }) + '</div>';
       var del = '<div class="btn-row" style="justify-content:flex-end"><button class="btn btn-danger btn-sm" type="button" id="delRec">Delete this talk</button></div>';
       if (rec.status === 'uploading' || rec.status === 'analysing' || rec.status === 'failed') {
         main.innerHTML = head + '<div class="card">' + (rec.status === 'failed'
@@ -781,16 +864,17 @@
 
       // Moving the talk to another session saves right away.
       var mv = document.getElementById('recMove');
-      if (mv) mv.addEventListener('change', function () {
+      on.recMove = function (v) {
+        if (+v === (rec.sessionId || 0)) return;
         mv.disabled = true;
-        S.api('/v1/admin/coach/recordings/' + id, { method: 'PATCH', body: { sessionId: +mv.value } }).then(function (r2) {
+        S.api('/v1/admin/coach/recordings/' + id, { method: 'PATCH', body: { sessionId: +v } }).then(function (r2) {
           mv.disabled = false;
-          if (!r2 || r2.status !== 200) { mv.value = rec.sessionId || 0; return fail(r2); }
-          rec.sessionId = +mv.value;
-          S.toast(rec.sessionId ? 'Moved to ' + sessionById(rec.sessionId).title + '.' : 'Not in a session anymore.', true);
+          if (!r2 || r2.status !== 200) { mv.value = rec.sessionId || ''; return fail(r2); }
+          rec.sessionId = +v;
+          S.toast(rec.sessionId ? 'Moved to ' + sessionName(rec.sessionId) + '.' : 'Not in a session anymore.', true);
           refreshData();
         });
-      });
+      };
 
       // The coach's own rating. Tapping the chosen number again takes it off.
       var rate = rec.coachScore || 0;
