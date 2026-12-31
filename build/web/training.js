@@ -48,7 +48,7 @@
     // One picture, one promise, one big button.
     var asked = signedIn && state && state.requested;
     main.innerHTML = (asked ? requestCard() : '') +
-      '<section class="tc-land"><div class="shot"><img src="/assets/assets/images/emad_pic.jpg" alt="Emad, your coach" width="770" height="770">' +
+      '<section class="tc-land"><div class="shot"><img src="/img/coach-pointing.jpg" alt="Emad leading a speaking exercise at a session, pointing to someone in the group" width="700" height="510">' +
       '<div class="tag ai" aria-hidden="true"><span>' + T.ICON.ai + '</span><b>7/10</b><small>AI</small></div>' +
       '<div class="tag coach" aria-hidden="true"><span>' + T.ICON.said + '</span><b>Great opening!</b><small>Your coach</small></div>' +
       '<small class="eg" aria-hidden="true">Example</small></div>' +
