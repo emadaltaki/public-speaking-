@@ -39,7 +39,7 @@
   // ---------------------------------------------------------------- copy
   var EXTRA_EN = {
     langLong: 'العربية', langShort: 'ع', signIn: 'Sign in', signOut: 'Sign out', signedOut: "You're signed out. See you soon!", account: 'Your account',
-    tabMe: 'Me', themeDark: 'Dark theme', themeLight: 'Light theme', openMenu: 'Open menu', closeMenu: 'Close menu',
+    tabMe: 'Me', themeDark: 'Dark theme', themeLight: 'Light theme', openMenu: 'Open menu', closeMenu: 'Close menu', closeSignIn: 'Close sign in',
     close: 'Close', prev: 'Previous photo', next: 'Next photo',
     morningFull: 'Morning (9am to 12pm)', afternoonFull: 'Afternoon (12 to 5pm)', eveningFull: 'Evening (5 to 9pm)',
     joinBody: 'Make a free account to start {game}. It only takes a moment, and you can play right away.',
@@ -119,7 +119,7 @@
     tabTraining: 'جلسات المدرب', tabAdmin: 'إدارة المدرب', navAbout: 'من نحن', mAboutLink: 'من نحن: قصتنا وصورنا',
     tabHome: 'الرئيسية', tabGames: 'الألعاب', tabCoach: 'المدرب الذكي', tabTrain: 'المدرب', trKicker: 'تقييم الذكاء الاصطناعي + تقييم المدرب', trTitle: 'التدريب مع مدرب', trSub: 'ألقِ كلمة في إحدى جلساتنا واحصل على ملاحظات من الاثنين.', trInTitle: 'تدريبك مع المدرب', trInSub: 'شاهد فيديوهاتك وجلساتك وتقدمك.', tabMe: 'حسابي', mainNav: 'القائمة الرئيسية',
     langLong: 'English', langShort: 'EN', signIn: 'تسجيل الدخول', signOut: 'تسجيل الخروج', signedOut: 'تم تسجيل خروجك. نراك قريبًا!', account: 'حسابك',
-    themeDark: 'المظهر الداكن', themeLight: 'المظهر الفاتح', openMenu: 'افتح القائمة', closeMenu: 'أغلق القائمة',
+    themeDark: 'المظهر الداكن', themeLight: 'المظهر الفاتح', openMenu: 'افتح القائمة', closeMenu: 'أغلق القائمة', closeSignIn: 'أغلق تسجيل الدخول',
     ccKicker: 'مجاني · مدرب الإلقاء بالذكاء الاصطناعي', ccTitle: 'جرّبه الآن: تحدث لدقيقة واحدة', ccSub: 'احصل على تقييم لسرعتك ووقفاتك وكلمات الحشو، مع نصائح لتحسينها',
     joinUs: 'احجز مكالمة', getStarted: 'ابدأ معنا', getStartedFree: 'ابدأ مجانًا', ctaBookShort: 'احجز مكالمتي المجانية', ctaBook: 'احجز مكالمة تعريفية مجانية', ctaLearn: 'اطّلع على ما نتدرّب عليه',
     heroLocation: 'تدريب على التحدث أمام الناس، عبر الإنترنت أو حضوريًا في منطقة تورونتو',
@@ -1070,6 +1070,106 @@
     route();
   });
   route();
+
+  // ---------------------------------------------------------------- sign in
+  // Sign in opens right here, over the page, instead of loading another page.
+  // The sign-in card (/login?embed=1) is loaded in the background once the
+  // page is idle, so it's already there when Sign in is tapped.
+  var su = null, suFrame = null, suReady = false, suMode = 'signin', suKeys = '', suDone = null, suPushed = false;
+  function suSettings() { return [store(LANG_KEY), store(THEME_KEY), store('speakupfearless.arabic')].join('|'); }
+  function suLoad() {
+    suReady = false;
+    suKeys = suSettings();
+    suFrame.src = '/login?embed=1&next=%2F' + (suMode === 'signup' ? '&mode=signup' : '');
+  }
+  function suBuild() {
+    if (su) return;
+    su = document.createElement('div');
+    su.className = 'su-sheet';
+    su.setAttribute('role', 'dialog');
+    su.setAttribute('aria-modal', 'true');
+    su.innerHTML = '<div class="su-box"><iframe title="Sign in"></iframe>' +
+      '<button class="su-x" type="button"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>';
+    suFrame = su.querySelector('iframe');
+    su.querySelector('.su-x').addEventListener('click', function () { suClose(); });
+    su.addEventListener('click', function (e) { if (e.target === su) suClose(); });
+    document.body.appendChild(su);
+    suLoad();
+  }
+  function suIsOpen() { return !!su && su.classList.contains('open'); }
+  function suOpen(mode) {
+    if (suDone) { location.replace(suDone); return; }
+    suMode = mode;
+    suBuild();
+    // The language or theme changed since it was loaded: load it again.
+    if (suSettings() !== suKeys) suLoad();
+    else if (suReady) suFrame.contentWindow.postMessage({ type: 'su-mode', mode: mode }, location.origin);
+    var x = su.querySelector('.su-x');
+    x.setAttribute('aria-label', t('closeSignIn'));
+    x.title = t('closeSignIn');
+    if (menu.classList.contains('open')) setMenu(false);
+    // On phones it fills the screen above the bottom tabs.
+    var tabs = $('mTabs');
+    su.style.setProperty('--su-tabs', (tabs && tabs.offsetHeight ? tabs.offsetHeight : 0) + 'px');
+    su.classList.add('open');
+    document.body.classList.add('su-open');
+    $('tabHome').removeAttribute('aria-current');
+    $('tabMe').setAttribute('aria-current', 'page');
+    // Back closes it, like leaving a page would.
+    if (!suPushed) { history.pushState({ suSignIn: 1 }, ''); suPushed = true; }
+    try { suFrame.focus(); } catch (_) {}
+  }
+  function suHide() {
+    if (!suIsOpen()) return;
+    su.classList.remove('open');
+    document.body.classList.remove('su-open');
+    $('tabMe').removeAttribute('aria-current');
+    route();
+  }
+  function suClose() {
+    if (!suIsOpen()) return;
+    if (suPushed) { suPushed = false; history.back(); } else suHide();
+  }
+  window.addEventListener('popstate', function () { suPushed = false; suHide(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') suClose(); });
+  window.addEventListener('message', function (e) {
+    if (!su || e.origin !== location.origin || e.source !== suFrame.contentWindow || !e.data) return;
+    var d = e.data;
+    var next = typeof d.next === 'string' && d.next.charAt(0) === '/' && d.next.charAt(1) !== '/' ? d.next : '/';
+    if (d.type === 'su-ready') {
+      suReady = true;
+      suFrame.contentWindow.postMessage({ type: 'su-mode', mode: suMode }, location.origin);
+    } else if (d.type === 'su-done') {
+      // Signed in: load the page again so it shows the account.
+      if (suIsOpen()) location.replace(next);
+      else suDone = next;
+    } else if (d.type === 'su-google') {
+      // Google's page can't open inside this one: the sign-in page takes the
+      // whole tab and goes straight on to Google.
+      location.href = '/login?google=1&next=' + encodeURIComponent(next) + (d.mode === 'signup' ? '&mode=signup' : '');
+    }
+  });
+  // Every Sign in and Create account link on the page, while signed out.
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target.closest && e.target.closest('a[href^="/login"]');
+    if (!a) {
+      // Another tab in the bottom bar closes it.
+      if (suIsOpen() && e.target.closest && e.target.closest('#mTabs a')) suClose();
+      return;
+    }
+    e.preventDefault();
+    if (suIsOpen()) return;
+    suOpen(/[?&]mode=signup/.test(a.getAttribute('href')) ? 'signup' : 'signin');
+  });
+  // Load it in the background for visitors who aren't signed in.
+  function suPreload() { if (!store(AUTH_KEY)) suBuild(); }
+  function suWhenIdle() {
+    if (window.requestIdleCallback) requestIdleCallback(suPreload, { timeout: 3000 });
+    else setTimeout(suPreload, 1200);
+  }
+  if (document.readyState === 'complete') suWhenIdle();
+  else window.addEventListener('load', suWhenIdle);
 
   applyLanguage();
 })();

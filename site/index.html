@@ -1151,6 +1151,22 @@
     @media (max-width: 699px) and (max-height: 760px) { .hero .lead { -webkit-line-clamp: 5; } }
     @media (max-width: 699px) and (max-height: 660px) { .train-cta .tr-new > span, .train-cta .tr-in > span { display: none; } .m-team small { display: none; } }
     @media (max-width: 699px) and (max-height: 580px) { .hero .lead { -webkit-line-clamp: 4; } .train-cta small { display: none; } }
+    /* Sign in opens over the page (home.js): a centred panel on computers,
+       the whole screen above the bottom tabs on phones. */
+    .su-sheet { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 20px; background: rgba(10,7,5,.55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); visibility: hidden; opacity: 0; pointer-events: none; transition: opacity .18s, visibility 0s .18s; }
+    .su-sheet.open { visibility: visible; opacity: 1; pointer-events: auto; transition: opacity .18s; }
+    .su-box { position: relative; width: 100%; max-width: 520px; height: min(780px, calc(100vh - 40px)); height: min(780px, calc(100dvh - 40px)); border-radius: 28px; overflow: hidden; background: var(--page); box-shadow: 0 30px 70px -20px rgba(0,0,0,.55); }
+    .su-box iframe { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
+    .su-x { position: absolute; top: 12px; inset-inline-end: 12px; z-index: 1; width: 40px; height: 40px; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--surface); color: var(--ink); box-shadow: 0 6px 16px -8px rgba(0,0,0,.4); cursor: pointer; }
+    .su-x svg { width: 20px; height: 20px; }
+    body.su-open { overflow: hidden; }
+    @media (max-width: 699px) {
+      .su-sheet { bottom: var(--su-tabs, 0px); padding: 0; background: var(--page); -webkit-backdrop-filter: none; backdrop-filter: none; transition: none; }
+      .su-sheet.open { transition: none; }
+      .su-box { max-width: none; height: 100%; border-radius: 0; box-shadow: none; }
+      .su-x { top: calc(env(safe-area-inset-top) + 10px); }
+      body.su-open .m-tabs { z-index: 91; }
+    }
   </style>
 </head>
 <body>
