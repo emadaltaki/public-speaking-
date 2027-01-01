@@ -251,7 +251,7 @@
       return;
     }
     var url = URL.createObjectURL(take.blob);
-    area.innerHTML = (take.kind === 'audio' ? T.voice(url, take.duration) : '<div class="tc-player" style="margin-top:12px"><video controls playsinline src="' + url + '"></video></div>') +
+    area.innerHTML = (take.kind === 'audio' ? T.voice(url, take.duration) : '<div class="tc-player" style="margin-top:12px"><video controls playsinline src="' + url + '"></video></div>') + R.warning(take) +
       '<div class="btn-row" style="justify-content:flex-start;margin-top:12px"><button class="btn btn-primary" type="button" id="sendIt">Send to my coach</button>' +
       '<button class="btn btn-ghost" type="button" id="redo">Record again</button></div><div id="sendState"></div>';
     document.getElementById('redo').addEventListener('click', function () { URL.revokeObjectURL(url); area.innerHTML = ''; card.querySelector('.btn-row').hidden = false; });

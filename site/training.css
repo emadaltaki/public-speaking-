@@ -102,6 +102,11 @@
 .tc-window svg { width: 20px; height: 20px; flex: none; }
 .cr-rec { margin-top: 12px; }
 .cr-live { width: 100%; max-height: 60vh; border-radius: 20px; background: #000; transform: scaleX(-1); }
+.cr-live.back { transform: none; }
+.cr-rec { position: relative; }
+.cr-switch { position: absolute; top: 12px; right: 12px; z-index: 2; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 12px; border: 0; border-radius: 999px; background: rgba(20,16,16,.72); color: #fff; font-size: 14.5px; font-weight: 700; cursor: pointer; }
+.cr-switch svg { width: 22px; height: 22px; }
+.cr-switch:disabled { opacity: .6; }
 .cr-voice { display: flex; align-items: center; gap: 12px; padding: 22px; border-radius: 20px; background: var(--tint); font-weight: 700; color: var(--ink); }
 .cr-pulse { width: 18px; height: 18px; border-radius: 50%; background: var(--muted); }
 .cr-rec.on .cr-pulse { background: var(--primary); animation: crp 1.2s infinite; }
@@ -113,6 +118,7 @@
 .cr-rec.on .cr-dot { background: #E5484D; }
 .cr-actions { display: flex; gap: 10px; margin-top: 10px; }
 .cr-msg { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+.cr-warn { margin: 10px 0 0; padding: 10px 14px; border-radius: 14px; background: var(--tint); color: var(--ink); font-size: 14.5px; font-weight: 600; }
 .cr-err { color: var(--error) !important; }
 .tc-progress { height: 8px; border-radius: 99px; background: var(--border); overflow: hidden; margin-top: 8px; }
 .tc-progress i { display: block; height: 100%; width: 0; background: var(--primary); transition: width .2s; }
@@ -129,7 +135,7 @@
 .tc-x { flex: none; width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; display: grid; place-items: center; }
 .tc-x svg { width: 16px; height: 16px; }
 .tc-add { margin-top: 8px; }
-.tc-sticky { position: sticky; bottom: calc(env(safe-area-inset-bottom) + 76px); z-index: 20; display: flex; gap: 10px; padding: 12px; border-radius: 22px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); }
+.tc-sticky { position: sticky; top: 84px; z-index: 20; display: flex; gap: 10px; padding: 12px; border-radius: 22px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); }
 .tc-sticky .btn { white-space: nowrap; flex: 1; min-height: 46px; padding: 0 14px; }
 .btn-danger { background: transparent; color: var(--error); border: 1.5px solid color-mix(in srgb, var(--error) 40%, transparent); }
 .btn-sm { min-height: 38px; padding: 0 14px; font-size: 14.5px; }
@@ -228,6 +234,9 @@ main.wrap.still > * { animation: none; }
 .tc-reviews [hidden] { display: none; }
 .tc-said .say:first-child, .tc-said .tc-empty:first-child { margin-top: 0; }
 .tc-scores.two { grid-template-columns: 1fr 1fr; }
+/* On the review page the recording stays small enough to see the fields too */
+.tc-edit .tc-player video { max-height: 38vh; }
+.tc-edit .tc-rate { margin-top: 0; }
 /* The coach's rating, on the review page */
 .tc-rate { margin: 14px 0 4px; }
 .tc-rate p { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 8px; color: var(--ink); font-weight: 700; }
@@ -391,3 +400,21 @@ html.rec-fit #recArea > .btn-row { flex-wrap: nowrap; }
 .tc-in[type="date"] { -webkit-appearance: none; appearance: none; display: block; box-sizing: border-box; text-align: start; }
 .tc-in[type="date"]::-webkit-date-and-time-value { margin: 0; text-align: start; }
 .tc-more .tc-pickbox { margin-top: 12px; }
+
+/* Coach admin on a phone: recording someone, and looking at the take, fill the
+   screen, so Start, Stop and Keep are always in reach without scrolling. */
+@media (max-width: 760px) {
+  html:not(.rec-fit):has(#recArea :is(.cr-rec, #keepRow)) { overflow: hidden; }
+  html:not(.rec-fit):has(#recArea :is(.cr-rec, #keepRow)) :is(.tabbar, .topbar, header) { display: none; }
+  html:not(.rec-fit):has(#recArea :is(.cr-rec, #keepRow)) :is(main, main *) { animation: none !important; transform: none; }
+  html:not(.rec-fit) #recArea:has(.cr-rec, #keepRow) { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; justify-content: center; padding: calc(14px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom)); background: var(--page); }
+  html:not(.rec-fit) #recArea > .cr-rec, html:not(.rec-fit) #recArea > .take { flex: 0 1 auto; min-height: 0; margin: 0 !important; display: flex; flex-direction: column; }
+  html:not(.rec-fit) #recArea .tc-player { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  html:not(.rec-fit) #recArea :is(.cr-rec, .take) > * { flex: none; }
+  html:not(.rec-fit) #recArea :is(.cr-rec > .cr-live, .take > .tc-player) { flex: 0 1 auto; min-height: 90px; }
+  html:not(.rec-fit) #recArea :is(.cr-live, .tc-player video) { max-height: none; min-height: 90px; object-fit: contain; }
+  html:not(.rec-fit) #recArea .tc-player video { flex: 0 1 auto; }
+  html:not(.rec-fit) #recArea :is(.cr-actions, #keepRow) .btn { flex: 1; padding: 0 10px; white-space: nowrap; }
+  html:not(.rec-fit) #recArea .cr-live { transform: scaleX(-1); }
+  html:not(.rec-fit) #recArea .cr-live.back { transform: none; }
+}
