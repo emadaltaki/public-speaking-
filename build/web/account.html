@@ -171,13 +171,35 @@
         '<div style="min-width:0"><h1>' + esc(S.t('hello', { n: u.shortName })) + '</h1><div class="mail">' + esc(u.email) + '</div>' +
         '<button class="rm" type="button" id="remove" hidden>' + esc(S.t('remove')) + '</button></div></section>' +
         notice() +
+        '<div id="adminTools"></div>' +
         '<div id="history"></div>' +
+        '<div id="training"></div>' +
         '<div id="speech"></div>' +
         '<div class="card mail-card"><span class="t"><b>' + esc(S.t('aMailTitle')) + '</b><small>' + esc(S.t('aMailBody')) + '</small></span>' +
         '<label class="sw"><input type="checkbox" id="mails" checked aria-label="' + esc(S.t('aMailTitle')) + '"><span></span></label></div>' +
-        '<div class="card book"><span class="ic">' + CAL + '</span><span class="t"><b>' + esc(S.t('bookTitle')) + '</b><small>' + esc(S.t('bookBody')) + '</small></span>' +
+        '<div class="card book" id="bookCard"><span class="ic">' + CAL + '</span><span class="t"><b>' + esc(S.t('bookTitle')) + '</b><small>' + esc(S.t('bookBody')) + '</small></span>' +
         '<a class="btn btn-primary" href="/#book">' + esc(S.t('book')) + '</a></div>' +
         '<div class="out"><button type="button" id="signout">' + OUT + esc(S.t('signOut')) + '</button></div>';
+
+      // Training with a coach: locked until the coach links a session profile.
+      function trainingCard(m) {
+        var el = document.getElementById('training');
+        if (!el || !m) return;
+        var lockIc = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 ' + (m.coachLinked ? '7.8-1.3' : '8 0v3') + '"/></svg>';
+        var mail = document.querySelector('.banner .mail');
+        if (mail && m.isAdmin && !mail.querySelector('.admin-chip')) mail.insertAdjacentHTML('beforeend', '<span class="admin-chip">ADMIN</span>');
+        // Top of the page once it's unlocked, further down while it's locked.
+        var at = document.getElementById('adminTools');
+        var card = '<a class="card book" href="/training" style="text-decoration:none"><span class="ic">' + lockIc + '</span><span class="t"><b>Training with a coach</b><small>' +
+          (m.coachLinked ? 'Your videos, sessions and progress.' : 'Get an AI review and a coach review of your talk.') + '</small></span>' +
+          '<span class="btn btn-' + (m.coachLinked ? 'primary' : 'ghost') + '">' + (m.coachLinked ? 'Open' : 'See how') + '</span></a>';
+        document.getElementById('bookCard').hidden = m.isAdmin; // the coach runs the sessions
+        at.innerHTML = m.isAdmin ? '<a class="card book" href="/coach-admin" style="text-decoration:none"><span class="ic">' + CAL + '</span><span class="t"><b>Coach admin <span class="admin-chip">ADMIN</span></b><small>Record attendees, review and share AI feedback, send invites.</small></span><span class="btn btn-primary">Open</span></a>' : m.coachLinked ? card : '';
+        el.innerHTML = m.isAdmin || m.coachLinked ? '' : card;
+      }
+      trainingCard(S.meCache());
+      S.me().then(trainingCard);
+      S.onMe(trainingCard);
 
       // Streak emails: read the setting, save changes straight away.
       var mails = document.getElementById('mails');
@@ -308,7 +330,8 @@
         var fmt = new Intl.DateTimeFormat(S.lang === 'ar' ? 'ar' : 'en-CA', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
         S.api('/v1/speech/reports?limit=50').then(function (r) {
           // Nothing to show until the backend has the reports route.
-          if (!r || r.status !== 200) return;
+          // Hidden for now, like the AI Speech Coach itself, except for the coach.
+          if (!r || r.status !== 200 || !S.aiCoachOn()) return;
           var list = (r.body && r.body.reports) || [];
           var html = '<div class="card" style="margin-top:16px"><h2>' + esc(S.t('aSpeech')) + '</h2>';
           if (!list.length) {

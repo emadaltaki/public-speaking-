@@ -12,6 +12,11 @@
   <script>
     // Apply the saved theme before first paint; light is the default.
     try { if (localStorage.getItem('speakupfearless.theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (_) {}
+    // Back from Google's sign-in page: show "Signing you in…" straight away
+    // instead of an empty sign-in form while the sign-in finishes.
+    try {
+      if (Date.now() - Number(sessionStorage.getItem('speakupfearless.googlePending') || 0) < 10 * 60 * 1000) document.documentElement.classList.add('signing-in');
+    } catch (_) {}
   </script>
   <style>
     @font-face { font-family: "Montserrat"; src: url("/assets/assets/fonts/Montserrat-Variable.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
@@ -140,6 +145,12 @@
     .trust { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 18px 0 0; font-size: 12.5px; color: var(--muted); text-align: center; }
     .trust svg { width: 15px; height: 15px; flex: none; color: var(--ok); }
     .hidden { display: none !important; }
+    .pending { display: none; padding: 48px 8px 40px; text-align: center; }
+    .pending p { margin: 18px 0 0; font-family: "Montserrat", sans-serif; font-weight: 700; font-size: 18px; color: var(--ink); }
+    .pending .spin { width: 40px; height: 40px; margin: 0 auto; border-radius: 50%; border: 4px solid var(--border); border-top-color: var(--primary); animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    html.signing-in .card > :not(.pending) { display: none !important; }
+    html.signing-in .pending { display: block; }
     /* Email code */
     .verify { text-align: center; padding-top: 18px; }
     .v-ic { width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 20px; display: grid; place-items: center; background: var(--soft); color: var(--primary); }
@@ -234,6 +245,17 @@
     </section>
 
     <section class="card">
+      <div class="pending" id="pending" role="status" aria-live="polite">
+        <div class="spin" aria-hidden="true"></div>
+        <p id="pendingText">Signing you in…</p>
+      </div>
+      <script>
+        try {
+          if (localStorage.getItem('speakupfearless.arabic') === '1' && localStorage.getItem('speakupfearless.language') === 'ar') {
+            document.getElementById('pendingText').textContent = 'جارٍ تسجيل دخولك…';
+          }
+        } catch (_) {}
+      </script>
       <div class="tabs" id="tabs" role="tablist">
         <span class="thumb" aria-hidden="true"></span>
         <button id="tabIn" role="tab" type="button"></button>
@@ -430,14 +452,18 @@
     const THEME_KEY = 'speakupfearless.theme';
     const params = new URLSearchParams(location.search);
     // Every sign-in lands on the home page, except when it was started to
-    // play a game: then it goes back to that game.
+    // play a game or open the coach pages: then it goes back there.
     const asked = params.get('next') || '';
-    const next = /^\/games(\/[\w-]+)?$/.test(asked) ? asked : '/';
+    const next = /^\/games(\/[\w-]+)?$|^\/training$|^\/coach-admin$/.test(asked) ? asked : '/';
     let lang = 'en';
-    try { lang = localStorage.getItem(LANG_KEY) === 'ar' ? 'ar' : 'en'; } catch (_) {}
+    // Arabic is hidden for now except on the admin account.
+    let arabicOk = false;
+    try { arabicOk = localStorage.getItem('speakupfearless.arabic') === '1'; } catch (_) {}
+    try { lang = arabicOk && localStorage.getItem(LANG_KEY) === 'ar' ? 'ar' : 'en'; } catch (_) {}
     let mode = params.get('mode') === 'signup' ? 'signup' : 'signin';
     let peeking = false;
     const $ = (id) => document.getElementById(id);
+    if (!arabicOk) $('lang').classList.add('hidden');
 
     const ICON = {
       lang: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>',
@@ -501,11 +527,14 @@
     $('tabUp').addEventListener('click', () => setMode('signup'));
     $('peek').addEventListener('click', () => { peeking = !peeking; render(); });
     render();
-    // Until sign-in is ready, hold the form instead of letting it reload the page.
-    const early = (ev) => { ev.preventDefault(); setBusy(true); };
+    // Until sign-in is ready, hold the form instead of letting it reload the
+    // page, and send it as soon as sign-in is ready.
+    let queuedSubmit = false;
+    const early = (ev) => { ev.preventDefault(); queuedSubmit = true; setBusy(true); };
     $('form').addEventListener('submit', early);
 
     function fail(e) {
+      endPending();
       const errs = ui().errors;
       show(errs[e && e.code] || errs.default, 'error');
       setBusy(false);
@@ -522,7 +551,22 @@
       return Promise.race([promise, new Promise((_, reject) =>
         setTimeout(() => reject({ code: 'app/timeout' }), ms))]);
     }
-    function done() { location.replace(next); }
+    // A new sign-in: who is admin is checked again on the next page.
+    function done() {
+      try { localStorage.removeItem('speakupfearless.arabic'); localStorage.removeItem('speakupfearless.me'); } catch (_) {}
+      try { sessionStorage.removeItem(PENDING_KEY); } catch (_) {}
+      location.replace(next);
+    }
+    // Set just before leaving for Google's page, so the page we come back to
+    // shows "Signing you in…" instead of the form.
+    const PENDING_KEY = 'speakupfearless.googlePending';
+    const googlePending = document.documentElement.classList.contains('signing-in');
+    function endPending() {
+      try { sessionStorage.removeItem(PENDING_KEY); } catch (_) {}
+      document.documentElement.classList.remove('signing-in');
+    }
+    // Back button from Google: the page may come back from the browser's cache.
+    window.addEventListener('pageshow', (ev) => { if (ev.persisted) { endPending(); setBusy(false); show(''); } });
 
     // Accounts used on this device. Only the email, name and sign-in method are
     // kept here; passwords are left to the phone's or browser's password manager.
@@ -588,8 +632,10 @@
     // API is slow or down, the site carries on and the account is created on
     // the next API call instead.
     const API_BASE = IS_DEV ? 'https://public-speaking-backend-git-dev-emad-altakis-projects.vercel.app' : 'https://public-speaking-backend.vercel.app';
-    function syncAccount(user, name) {
-      return Promise.race([syncAccountNow(user, name), new Promise((r) => setTimeout(r, 5000))]);
+    // Signing in only refreshes the time zone, so it waits a moment at most;
+    // a new account waits longer so its name is saved.
+    function syncAccount(user, name, maxWait = 5000) {
+      return Promise.race([syncAccountNow(user, name), new Promise((r) => setTimeout(r, maxWait))]);
     }
     async function syncAccountNow(user, name) {
       try {
@@ -610,9 +656,7 @@
     // localStorage lets the main site read who is signed in.
     await setPersistence(auth, browserLocalPersistence);
 
-    $('form').removeEventListener('submit', early);
-    setBusy(false);
-    show('');
+    if (!queuedSubmit) { setBusy(false); show(''); }
 
     // Already signed in on this device: one tap to carry on.
     await auth.authStateReady();
@@ -649,10 +693,15 @@
         return { status: r.status, body };
       } finally { clearTimeout(timer); }
     }
+    // Confirmed once on this device: no need to ask the server on every sign-in.
+    const VERIFIED_KEY = (uid) => 'speakupfearless.verified.' + uid;
+    function markVerified(uid) { try { localStorage.setItem(VERIFIED_KEY(uid), '1'); } catch (_) {} }
     async function isVerified(user) {
       if (user.emailVerified) return true;
+      try { if (localStorage.getItem(VERIFIED_KEY(user.uid)) === '1') return true; } catch (_) {}
       try {
         const r = await api('/v1/me');
+        if (r.status === 200 && r.body.emailVerified === true) markVerified(user.uid);
         return r.status === 200 ? r.body.emailVerified !== false : true;
       } catch (_) { return true; }  // Never lock people out if the API is down.
     }
@@ -737,6 +786,7 @@
       if (finished) return;
       finished = true;
       clearInterval(pollTimer);
+      if (auth.currentUser) markVerified(auth.currentUser.uid);
       $('codeBoxes').classList.add('good');
       vShow(ui().vDone, 'ok');
       try { await auth.currentUser.getIdToken(true); } catch (_) {}
@@ -772,11 +822,6 @@
       if (!noSend) sendCode(true);
       pollTimer = setInterval(pollVerified, 5000);
       document.addEventListener('visibilitychange', pollVerified);
-    }
-    async function afterSignIn(user) {
-      if (await isVerified(user)) { done(); return; }
-      setBusy(false);
-      showVerify();
     }
     $('code').addEventListener('input', slots);
     $('code').addEventListener('focus', slots);
@@ -820,12 +865,19 @@
 
     async function googleDone(cred) {
       saveAccount(cred.user, 'google');
-      await syncAccount(cred.user);
+      await syncAccount(cred.user, null, 1500);
       done();
     }
     // Back from Google after a same-tab sign-in.
     if (SAME_TAB_GOOGLE) {
-      getRedirectResult(auth).then((cred) => { if (cred) { setBusy(true); return googleDone(cred); } }).catch(fail);
+      getRedirectResult(auth).then((cred) => {
+        if (cred) { setBusy(true); return googleDone(cred); }
+        // Signed in already (the result was picked up during start-up).
+        if (googlePending && auth.currentUser) { saveAccount(auth.currentUser, 'google'); done(); return; }
+        endPending();
+      }).catch(fail);
+    } else if (googlePending) {
+      endPending();
     }
 
     $('google').addEventListener('click', async () => {
@@ -833,6 +885,7 @@
       try {
         if (SAME_TAB_GOOGLE && POPUP_UNSAFE) {
           // Leaves for Google and comes back to this same page.
+          try { sessionStorage.setItem(PENDING_KEY, String(Date.now())); } catch (_) {}
           await signInWithRedirect(auth, new GoogleAuthProvider());
           return;
         }
@@ -908,15 +961,20 @@
           return;
         } else {
           const cred = await withTimeout(signInWithEmailAndPassword(auth, email, password), 25000);
-          await syncAccount(cred.user);
           saveAccount(cred.user, 'email');
-          await rememberLogin(email, password);
-          await afterSignIn(cred.user);
+          // Side by side, so signing in takes as long as the slowest one.
+          const [verified] = await Promise.all([isVerified(cred.user), syncAccount(cred.user, null, 1500), rememberLogin(email, password)]);
+          if (verified) { done(); return; }
+          setBusy(false);
+          showVerify();
           return;
         }
       } catch (e) { fail(e); }
     });
 
+    // Now that sign-in is ready, swap the holding handler for the real one.
+    $('form').removeEventListener('submit', early);
+    if (queuedSubmit) { queuedSubmit = false; setBusy(false); show(''); $('form').requestSubmit(); }
     $('forgot').addEventListener('click', async () => {
       const email = $('email').value.trim();
       if (!email) { show(ui().needEmail, 'error'); return; }

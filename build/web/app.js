@@ -31,12 +31,17 @@
   }
 
   // ------------------------------------------------------------ language
-  var lang = store('speakupfearless.language') === 'ar' ? 'ar' : 'en';
+  // Arabic is hidden for now except on the admin account (the backend says
+  // who that is in /v1/me; syncMe keeps this flag in step).
+  var AR_OK = store('speakupfearless.arabic') === '1';
+  // Coach-session pages are English only (window.SUF_ENGLISH_ONLY).
+  var lang = AR_OK && !window.SUF_ENGLISH_ONLY && store('speakupfearless.language') === 'ar' ? 'ar' : 'en';
   root.lang = lang === 'ar' ? 'ar' : 'en-CA';
   root.dir = lang === 'ar' ? 'rtl' : 'ltr';
   var STRINGS = {
     en: {
-      tabHome: 'Home', tabGames: 'Games', tabCoach: 'AI Coach', tabToday: 'Today', tabMe: 'Me', mainNav: 'Main menu',
+      tabTraining: 'Coach sessions', tabAdmin: 'Coach admin',
+      tabHome: 'Home', tabGames: 'Games', tabCoach: 'AI Coach', tabTrain: 'Coach', tabMe: 'Me', mainNav: 'Main menu',
       home: 'Back to the site', signIn: 'Sign in', account: 'Your account', light: 'Light theme', dark: 'Dark theme', langName: 'العربية', langShort: 'ع',
       howTo: 'How to play', next: 'Next', back: 'Back', letsPlay: "Let's play!", close: 'Close', stepOf: 'Step {n} of {t}', play: 'Play',
       gateTitle: 'Sign up to play', gateBody: 'Create a free account to unlock all our speaking games and keep track of your practice.',
@@ -61,7 +66,8 @@
       savedToast1: 'Welcome! Your guest round is now saved to your account.', savedToastN: 'Welcome! Your {n} guest rounds are now saved to your account.', savedToast2: 'Welcome! Your 2 guest rounds are now saved to your account.'
     },
     ar: {
-      tabHome: 'الرئيسية', tabGames: 'الألعاب', tabCoach: 'المدرب الذكي', tabToday: 'اليوم', tabMe: 'حسابي', mainNav: 'القائمة الرئيسية',
+      tabTraining: 'جلسات المدرب', tabAdmin: 'إدارة المدرب',
+      tabHome: 'الرئيسية', tabGames: 'الألعاب', tabCoach: 'المدرب الذكي', tabTrain: 'المدرب', tabMe: 'حسابي', mainNav: 'القائمة الرئيسية',
       home: 'العودة إلى الموقع', signIn: 'تسجيل الدخول', account: 'حسابك', light: 'المظهر الفاتح', dark: 'المظهر الداكن', langName: 'English', langShort: 'EN',
       howTo: 'طريقة اللعب', next: 'التالي', back: 'رجوع', letsPlay: 'هيا نلعب!', close: 'إغلاق', stepOf: 'الخطوة {n} من {t}', play: 'العب',
       gateTitle: 'سجّل لتلعب', gateBody: 'أنشئ حسابًا مجانيًا لتفتح جميع ألعاب التحدث وتتابع تدريبك.',
@@ -130,6 +136,8 @@
   }
   function signOut() {
     store(AUTH_KEY, null);
+    store('speakupfearless.arabic', null);
+    store('speakupfearless.me', null);
     try { sessionStorage.setItem('speakupfearless.signedOut', '1'); } catch (_) {}
     location.href = '/';
   }
@@ -474,6 +482,7 @@
     moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
     sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
     games: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2.2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2.2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2.2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2.2"/></svg>',
+    coach: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="4"/><path d="M3 20.5a7 7 0 0 1 10.5-6"/><path d="m15 18.5 2.2 2.2 4.3-4.4"/></svg>',
     home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>',
     lang: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>'
   };
@@ -485,17 +494,22 @@
       document.body.insertBefore(h, document.body.firstChild);
     }
     var u = user();
+    var m = meCache();
     var here = location.pathname.replace(/\/$/, '');
     // Where am I: one of games, coach, today, me (or nothing).
-    var at = here === '/account' ? 'me' : /^\/games\/speech-coach/.test(here) ? 'coach' : /^\/games\/daily/.test(here) ? 'today' : /^\/games/.test(here) ? 'games' : '';
+    var at = here === '/training' ? 'training' : here === '/coach-admin' ? 'admin' : here === '/account' ? 'me' : /^\/games\/speech-coach/.test(here) ? 'coach' : /^\/games\/daily/.test(here) ? 'today' : /^\/games/.test(here) ? 'games' : '';
     var cur = function (k) { return at === k ? ' aria-current="page"' : ''; };
+    // Admin: a small badge on the account picture, on every page.
+    document.documentElement.classList.toggle('is-admin', !!(u && m && m.isAdmin && m.uid === u.uid));
     h.innerHTML = '<div class="bar"><a class="brand" href="/" aria-label="speakUnshaken">' + LOGO + '<span dir="ltr">speakUnshaken</span></a>' +
       '<nav class="hnav" aria-label="' + esc(t('mainNav')) + '"><a href="/games"' + cur('games') + '>' + esc(t('tabGames')) + '</a>' +
-      '<a href="/games/speech-coach"' + cur('coach') + '>' + esc(t('tabCoach')) + '</a>' +
-      '<a href="/games/daily"' + cur('today') + '>' + esc(t('dailyName')) + '</a></nav>' +
+      (aiCoachOn() ? '<a href="/games/speech-coach"' + cur('coach') + '>' + esc(t('tabCoach')) + '</a>' : '') +
+      // The coach gets the coach's side only; everyone else gets the attendee page.
+      (m && m.isAdmin ? '<a href="/coach-admin"' + cur('admin') + '>' + esc(t('tabAdmin')) + '</a>' :
+      '<a href="/training"' + cur('training') + '>' + esc(t('tabTraining')) + '</a>') + '</nav>' +
       (u ? '<a class="hbtn acct" href="/account" aria-label="' + esc(t('account')) + '"' + (here === '/account' ? ' aria-current="page"' : '') + '><span class="av"></span></a>'
          : '<a class="hbtn acct" href="/login?next=' + encodeURIComponent(location.pathname) + '">' + SVG.user + '<span class="label">' + esc(t('signIn')) + '</span></a>') +
-      '<button class="hbtn lang" type="button" aria-label="' + esc(t('langName')) + '">' + SVG.lang + '<span>' + esc(t('langShort')) + '</span></button>' +
+      (AR_OK && !window.SUF_ENGLISH_ONLY ? '<button class="hbtn lang" type="button" aria-label="' + esc(t('langName')) + '">' + SVG.lang + '<span>' + esc(t('langShort')) + '</span></button>' : '') +
       '<button class="hbtn theme" type="button" aria-label="' + esc(isDark() ? t('light') : t('dark')) + '">' + (isDark() ? SVG.sun : SVG.moon) + '</button>' +
       '<a class="hbtn hhome" href="/" aria-label="' + esc(t('home')) + '" title="' + esc(t('home')) + '">' + SVG.home + '</a></div>';
     // Phones: the main places sit in a tab bar under the thumb.
@@ -504,13 +518,15 @@
     tb.setAttribute('aria-label', t('mainNav'));
     var tab = function (href, k, icon, label) { return '<a href="' + href + '"' + cur(k) + '><span class="ti">' + icon + '</span><span>' + esc(label) + '</span></a>'; };
     tb.innerHTML = tab('/', 'home', SVG.home, t('tabHome')) + tab('/games', 'games', SVG.games, t('tabGames')) +
-      tab('/games/speech-coach', 'coach', ICONS['speech-coach'], t('tabCoach')) + tab('/games/daily', 'today', ICONS.daily, t('tabToday')) +
+      (aiCoachOn() ? tab('/games/speech-coach', 'coach', ICONS['speech-coach'], t('tabCoach')) : '') +
+      // Training with a coach; the coach's own side for the admin.
+      (m && m.isAdmin ? tab('/coach-admin', 'admin', SVG.coach, t('tabTrain')) : tab('/training', 'training', SVG.coach, t('tabTrain'))) +
       (u ? '<a href="/account"' + cur('me') + '><span class="ti"><span class="av"></span></span><span>' + esc(t('tabMe')) + '</span></a>'
          : tab('/login?next=' + encodeURIComponent(location.pathname), 'me', SVG.user, t('signIn')));
     document.body.classList.add('has-tabbar');
     document.querySelectorAll('.app-header .av, .tabbar .av').forEach(function (av) { avatarStyle(av, u, cachedAvatar()); });
     h.querySelector('.theme').addEventListener('click', toggleTheme);
-    h.querySelector('.lang').addEventListener('click', function () { setLang(lang === 'ar' ? 'en' : 'ar'); });
+    if (h.querySelector('.lang')) h.querySelector('.lang').addEventListener('click', function () { setLang(lang === 'ar' ? 'en' : 'ar'); });
     // Tapping the page you're already on does nothing.
     var acct = h.querySelector('.acct');
     if (here === '/account' && u) acct.addEventListener('click', function (e) { e.preventDefault(); });
@@ -520,13 +536,25 @@
   });
 
   // ------------------------------------------------------------ toast
-  function toast(msg) {
+  // A short message under the top bar. It leaves by itself, or with a tap.
+  // done: something worked, so it gets a check mark.
+  function toast(msg, done) {
     var el = document.querySelector('.toast');
-    if (!el) { el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
-    el.textContent = msg;
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'toast';
+      el.innerHTML = '<svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 7 10 17l-5-5"/></svg><span role="status"></span>' +
+        '<button type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
+      var hide = function () { clearTimeout(el._t); el.classList.remove('show'); };
+      el.addEventListener('click', hide);
+      window.addEventListener('hashchange', hide); // it belonged to the page they left
+      document.body.appendChild(el);
+    }
+    el.querySelector('span').textContent = msg;
+    el.classList.toggle('done', !!done);
     requestAnimationFrame(function () { el.classList.add('show'); });
     clearTimeout(el._t);
-    el._t = setTimeout(function () { el.classList.remove('show'); }, 3200);
+    el._t = setTimeout(function () { el.classList.remove('show'); }, Math.max(3000, Math.min(6000, msg.length * 70)));
   }
 
   // ------------------------------------------------------------ members only
@@ -595,8 +623,8 @@
         (freeTry(id) ? '<span class="try-pad">' + esc(t('freeTry')) + '</span>' : '<span class="lock-pad" aria-label="' + esc(t('lockBadge')) + '">' + LOCK + '</span>') + '</a></li>';
     }).join('') + '</ul>';
   }
-  // A guest on a members' game: what this game does for them, every other
-  // game they'd unlock, and today's free challenge as the way to try first.
+  // A guest on a members' game: what this game does for them and one button
+  // to make a free account. Nothing else, so the choice stays simple.
   // o.extra: HTML under the main button.
   function lockedCard(el, o) {
     o = o || {};
@@ -605,8 +633,6 @@
     return loadGames().then(function (games) {
       var g = games[id];
       var tick = function (icon, key) { return '<li><span class="tick">' + icon + '</span><span>' + esc(t(key)) + '</span></li>'; };
-      // The game they came for comes first; the free daily challenge (no
-      // account needed) is offered at the end.
       el.innerHTML = '<div class="locked">' +
         '<div class="join join-inline">' +
         '<div class="join-top g-' + id + '"><span class="join-badge">' + LOCK + esc(t('lockBadge')) + '</span>' +
@@ -618,9 +644,6 @@
         '<ul class="join-list">' + tick(ICONS['triple-step'], 'lockB1') + tick(TROPHY, 'lockB2') + tick(HEART, 'lockB3') + '</ul>' +
         '<a class="btn btn-primary join-cta" href="' + signUpHref() + '">' + esc(t('joinCta')) + '</a>' + (o.extra || '') +
         '<p class="join-alt">' + esc(t('joinHave')) + ' <a href="/login?next=' + encodeURIComponent(here) + '">' + esc(t('joinSignIn')) + '</a></p></div></div>' +
-        '<section class="card lock-more"><h3>' + esc(t('lockAll')) + '</h3>' + lockedList(games, id) + '</section>' +
-        '<a class="free-now g-daily" href="/games/daily"><span class="g-ic">' + ICONS.daily + '</span><span class="txt"><small>' + esc(t('freeNow')) + '</small>' +
-        '<b>' + esc(t('freeNowTitle')) + '</b><span>' + esc(t('freeNowBody')) + '</span></span><span class="go">' + esc(t('freeNowGo')) + ' →</span></a>' +
         '</div>';
       return games;
     });
@@ -657,6 +680,61 @@
 
   adoptGuest();
 
+  // ------------------------------------------------------------ who am I
+  // The backend says whether this is the admin account (Arabic and the coach
+  // pages) and whether Training with a coach is unlocked. Kept for 10 minutes.
+  var ME_KEY = 'speakupfearless.me';
+  function meCache() {
+    var u = user();
+    try { var m = JSON.parse(store(ME_KEY) || 'null'); return m && u && m.uid === u.uid ? m : null; } catch (_) { return null; }
+  }
+  var mePromise = null;
+  function me(fresh) {
+    var u = user();
+    if (!u) return Promise.resolve(null);
+    var c = meCache();
+    if (!fresh && c && Date.now() - c.at < 600000) return Promise.resolve(c);
+    if (mePromise && !fresh) return mePromise;
+    mePromise = api('/v1/me').then(function (r) {
+      mePromise = null;
+      if (!r || r.status !== 200) return c;
+      var m = { uid: u.uid, isAdmin: !!r.body.isAdmin, coachLinked: !!r.body.coachLinked, at: Date.now() };
+      store(ME_KEY, JSON.stringify(m));
+      syncOrder();
+      var wasOk = AR_OK;
+      store('speakupfearless.arabic', m.isAdmin ? '1' : null);
+      if (wasOk !== m.isAdmin) {
+        AR_OK = m.isAdmin;
+        // Someone else signed in on this device while Arabic was showing.
+        if (!AR_OK && lang === 'ar') { location.reload(); return m; }
+        if (document.readyState !== 'loading') renderHeader();
+      }
+      if ('avatar' in r.body) setAvatar(r.body.avatar || null);
+      if (!c || c.isAdmin !== m.isAdmin || c.coachLinked !== m.coachLinked) { if (document.readyState !== 'loading') renderHeader(); }
+      meListeners.forEach(function (f) { f(m); });
+      return m;
+    });
+    return mePromise;
+  }
+  var meListeners = [];
+  function onMe(f) { meListeners.push(f); }
+  // The AI Speech Coach is hidden for now: only the coach (admin) account
+  // sees it, while the AI review is folded into coach sessions. Turn it back
+  // on for everyone by making this return true.
+  function aiCoachOn() {
+    var m = meCache();
+    return !!(m && m.isAdmin);
+  }
+  // Keep it out of the games list for everyone else.
+  function syncOrder() {
+    var i = ORDER.indexOf('speech-coach');
+    if (aiCoachOn() && i < 0) ORDER.unshift('speech-coach');
+    if (!aiCoachOn() && i >= 0) ORDER.splice(i, 1);
+  }
+  syncOrder();
+  if (user()) me(true); // refresh once per page, so a new coach link or admin change shows at once
+  else if (AR_OK) { store('speakupfearless.arabic', null); AR_OK = false; }
+
   window.SUF = {
     gate: gate, freeTry: freeTry, guestId: guestId, guestBar: guestBar, signUpHref: signUpHref, locked: locked, lockedList: lockedList, pitch: pitch, LOCK: LOCK,
     lang: lang, t: t, addStrings: addStrings, esc: esc, store: store,
@@ -664,7 +742,8 @@
     cachedAvatar: cachedAvatar, refreshAvatar: refreshAvatar, saveAvatar: saveAvatar, onAvatar: onAvatar, avatarStyle: avatarStyle, pickPhoto: pickPhoto,
     setLang: setLang, checkVerified: checkVerified, recordRound: recordRound, history: history,
     loadGames: loadGames, ORDER: ORDER, ICONS: ICONS, howToPlay: howToPlay, howToPlayFirstTime: howToPlayFirstTime,
-    renderHeader: renderHeader, toast: toast, localHistory: localHistory
+    renderHeader: renderHeader, toast: toast, localHistory: localHistory,
+    me: me, meCache: meCache, onMe: onMe, aiCoachOn: aiCoachOn, arabicOk: function () { return AR_OK; }, API: API, IS_DEV: IS_DEV
   };
   document.addEventListener('DOMContentLoaded', renderHeader);
 })();

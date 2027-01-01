@@ -39,7 +39,7 @@
   // ---------------------------------------------------------------- copy
   var EXTRA_EN = {
     langLong: 'العربية', langShort: 'ع', signIn: 'Sign in', signOut: 'Sign out', signedOut: "You're signed out. See you soon!", account: 'Your account',
-    themeDark: 'Dark theme', themeLight: 'Light theme', openMenu: 'Open menu', closeMenu: 'Close menu',
+    tabMe: 'Me', themeDark: 'Dark theme', themeLight: 'Light theme', openMenu: 'Open menu', closeMenu: 'Close menu',
     close: 'Close', prev: 'Previous photo', next: 'Next photo',
     morningFull: 'Morning (9am to 12pm)', afternoonFull: 'Afternoon (12 to 5pm)', eveningFull: 'Evening (5 to 9pm)',
     joinBody: 'Make a free account to start {game}. It only takes a moment, and you can play right away.',
@@ -115,6 +115,9 @@
     gPodcast: 'لعبة البودكاست', gPodcastTag: 'موضوع واحد وبعض الأصدقاء، والميكروفون يتنقّل بينكم.',
     gAuto: 'الإكمال التلقائي', gAutoTag: 'أكمل كل جملة بصوت عالٍ قبل أن ينتهي الوقت.',
     moreDetails: 'أضف ملاحظة', navFaq: 'الأسئلة الشائعة', navContact: 'تواصل معنا', navHome: 'الرئيسية',
+    mHi: 'مرحبًا، نحن عماد وإلياس', mHosts: 'مضيفاك في speakUnshaken', mNote: 'مكالمة فيديو 20 دقيقة. لا حاجة لإلقاء خطاب.',
+    tabTraining: 'جلسات المدرب', tabAdmin: 'إدارة المدرب', navAbout: 'من نحن', mAboutLink: 'من نحن: قصتنا وصورنا',
+    tabHome: 'الرئيسية', tabGames: 'الألعاب', tabCoach: 'المدرب الذكي', tabTrain: 'المدرب', trKicker: 'تقييم الذكاء الاصطناعي + تقييم المدرب', trTitle: 'التدريب مع مدرب', trSub: 'ألقِ كلمة في إحدى جلساتنا واحصل على ملاحظات من الاثنين.', trInTitle: 'تدريبك مع المدرب', trInSub: 'شاهد فيديوهاتك وجلساتك وتقدمك.', tabMe: 'حسابي', mainNav: 'القائمة الرئيسية',
     langLong: 'English', langShort: 'EN', signIn: 'تسجيل الدخول', signOut: 'تسجيل الخروج', signedOut: 'تم تسجيل خروجك. نراك قريبًا!', account: 'حسابك',
     themeDark: 'المظهر الداكن', themeLight: 'المظهر الفاتح', openMenu: 'افتح القائمة', closeMenu: 'أغلق القائمة',
     ccKicker: 'مجاني · مدرب الإلقاء بالذكاء الاصطناعي', ccTitle: 'جرّبه الآن: تحدث لدقيقة واحدة', ccSub: 'احصل على تقييم لسرعتك ووقفاتك وكلمات الحشو، مع نصائح لتحسينها',
@@ -215,7 +218,10 @@
   all('[data-t-aria]').forEach(function (el) { EN[el.dataset.tAria] = el.getAttribute('aria-label'); });
   Object.keys(EXTRA_EN).forEach(function (k) { if (!EN[k]) EN[k] = EXTRA_EN[k]; });
 
-  var lang = store(LANG_KEY) === 'ar' ? 'ar' : 'en';
+  // Arabic is hidden for now except on the admin account (app.js sets the flag).
+  var AR_OK = store('speakupfearless.arabic') === '1';
+  if (!AR_OK) { $('langBtn').hidden = true; $('langBtn2').hidden = true; }
+  var lang = AR_OK && store(LANG_KEY) === 'ar' ? 'ar' : 'en';
   function t(key) { var d = lang === 'ar' ? AR : EN; return key in d ? d[key] : EN[key]; }
 
   function applyLanguage() {
@@ -310,6 +316,24 @@
     document.documentElement.classList.toggle('signed-in', !!user);
     prefillBooking();
     $('signOutBtn').hidden = !user;
+    // The admin account gets its Coach admin link in the menu (app.js keeps
+    // the account's details under speakupfearless.me).
+    var me = null;
+    try { me = JSON.parse(store('speakupfearless.me') || 'null'); } catch (_) {}
+    // The coach sees Coach admin instead of the attendee page.
+    var isAdmin = !!(user && me && me.uid === user.uid && me.isAdmin);
+    $('adminLink').hidden = !isAdmin;
+    $('trainingLink').hidden = isAdmin;
+    $('navTraining').hidden = isAdmin;
+    $('trainCta').hidden = isAdmin;
+    $('tabTrain').href = isAdmin ? '/coach-admin' : '/training';
+    // Someone who came to a session gets their own talks, not the pitch.
+    var linked = !!(user && me && me.uid === user.uid && me.coachLinked);
+    $('trainCta').querySelector('.tr-new').hidden = linked;
+    $('trainCta').querySelector('.tr-in').hidden = !linked;
+    var tabMe = $('tabMe');
+    tabMe.href = user ? '/account' : '/login?next=%2F';
+    tabMe.querySelector('.tab-me-label').textContent = user ? t('tabMe') : t('signIn');
     var link = $('acct');
     var label = link.querySelector('.acct-label');
     if (user) {
@@ -749,6 +773,8 @@
   // the cost question in index.html to bring them back.
   var SHOW_PRICES = false;
   if (!SHOW_PRICES) SESSIONS = SESSIONS.filter(function (x) { return !x.price; });
+  // With one kind of session there's nothing to choose: phones skip the question.
+  document.body.classList.toggle('one-session', SESSIONS.length === 1);
   var pickedSession = 'intro';
   var dd = $('sessionDd');
   var ddList = $('ddList');
@@ -1007,6 +1033,43 @@
     new IntersectionObserver(function (es) { footIn = es[0].isIntersecting; update(); }).observe(document.querySelector('footer'));
     document.body.classList.add('has-sticky');
   }
+
+  // ---------------------------------------------------------------- phone tabs
+  // On phones the home page is just the intro. Opening a section (from the
+  // tab bar, the menu, a button or the footer) shows that section on its own,
+  // and Home brings the intro back.
+  var phone = window.matchMedia('(max-width: 699px)');
+  function route() {
+    var id = decodeURIComponent(location.hash.slice(1));
+    var el = id && document.getElementById(id);
+    var sec = el && el.closest('main > section');
+    if (sec && sec.id === 'top') sec = null;
+    // About us shows the hosts and photos, what we practise and why we do it.
+    var about = id === 'about';
+    document.body.classList.toggle('m-about', about);
+    document.body.classList.toggle('m-panel', !!sec);
+    // The phone intro fits one screen, so the page doesn't scroll there.
+    root.classList.toggle('m-lock', !sec);
+    all('main > section').forEach(function (s) { s.classList.toggle('m-on', s === sec); });
+    $('tabHome').toggleAttribute('aria-current', !sec);
+    if ($('tabHome').hasAttribute('aria-current')) $('tabHome').setAttribute('aria-current', 'page');
+    if (!phone.matches) return;
+    // Jump straight to the top of what just opened (or of the intro).
+    requestAnimationFrame(function () {
+      if (sec && el !== sec && !about) el.scrollIntoView({ block: 'start', behavior: 'instant' });
+      else window.scrollTo({ top: 0, behavior: 'instant' });
+    });
+  }
+  // "Come to a session" on the coach page: say so in the request already.
+  if (new URLSearchParams(location.search).get('want') === 'session' && !$('fReason').value) $('fReason').value = "I'd like to come to a session";
+  window.addEventListener('hashchange', route);
+  // Tapping the tab or link you're already on still brings you to its top.
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (!a || !phone.matches || a.getAttribute('href') !== location.hash || !location.hash) return;
+    route();
+  });
+  route();
 
   applyLanguage();
 })();

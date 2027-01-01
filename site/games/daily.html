@@ -316,38 +316,6 @@
           '<p class="alt">' + esc(t('dJoinHave')) + ' <a href="/login?next=' + encodeURIComponent('/games/daily') + '">' + esc(t('dJoinIn')) + '</a></p></section>';
       }
 
-      // Guests: every game an account unlocks, and what each one helps with.
-      function moreGames() {
-        if (S.user()) return '';
-        return '<section class="card more-games" id="more"><h3>' + esc(t('moreTitle', { n: S.ORDER.length })) + '</h3><p>' + esc(t('moreBody')) + '</p>' +
-          S.lockedList(GAMES) + '<a class="btn btn-primary" href="' + S.signUpHref() + '">' + esc(t('guestBarCta')) + '</a></section>';
-      }
-      // The same, squeezed into one line for the end-of-minute card.
-      function moreStrip() {
-        if (S.user()) return '';
-        return '<button class="de-more" type="button"><span class="icons">' + S.ORDER.map(function (id) { return '<i class="g-' + id + '">' + S.ICONS[id] + '</i>'; }).join('') + '</span>' +
-          '<span>' + esc(t('moreLine', { n: S.ORDER.length })) + '</span></button>';
-      }
-      function onMore(el, close) {
-        var b = el.querySelector('.de-more');
-        if (b) b.addEventListener('click', function () {
-          el.remove(); close();
-          var m = document.getElementById('more');
-          if (m) m.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
-      }
-
-      // Who we are: shared links bring new people here, so show them the
-      // community and the live sessions on the home page too.
-      function aboutUs(short) {
-        var img = function (f, alt) { return '<img src="/assets/assets/images/' + f + '" alt="' + esc(alt) + '" loading="lazy" decoding="async">'; };
-        return '<section class="card about' + (short ? ' short' : '') + '">' +
-          (short ? '' : '<div class="pics">' + img('explaining-pic.jpeg', t('dPic1')) + img('directing-participants-pic.jpeg', t('dPic2')) + img('participant-podcast-pic.jpeg', t('dPic3')) + '</div>') +
-          '<span class="kick">' + esc(t('dAboutKick')) + '</span><h3>' + esc(t(short ? 'dLiveTitle' : 'dAboutTitle')) + '</h3><p>' + esc(t(short ? 'dLiveBody' : 'dAboutBody')) + '</p>' +
-          '<div class="about-btns"><a class="btn btn-primary" href="/#book">' + esc(t('dSeeSessions')) + '</a><a class="btn btn-ghost" href="/#community">' + esc(t('dSeeCommunity')) + '</a></div>' +
-          '<a class="home-link" href="/">' + esc(t('dVisitHome')) + ' →</a></section>';
-      }
-
       // Every day they earned, newest first: date, topic, and where it sat in its streak.
       function historyHtml() {
         var byDay = {};
@@ -385,7 +353,7 @@
         }
         main.innerHTML = '<div class="daily">' +
           '<a class="back-games" href="/games">' + BACK + esc(t('dBackGames')) + '</a>' +
-          '<section class="d-hero"><div class="d-top"><span class="d-kick">' + esc(t('dKick')) + '</span>' + (S.user() ? '' : '<span class="d-free">' + esc(t('freeNow')) + '</span>') + '<button class="d-lang" type="button" aria-label="' + esc(S.lang === 'ar' ? 'English' : 'العربية') + '">' + LANG + '<span>' + (S.lang === 'ar' ? 'English' : 'العربية') + '</span></button></div>' +
+          '<section class="d-hero"><div class="d-top"><span class="d-kick">' + esc(t('dKick')) + '</span>' + (S.user() ? '' : '<span class="d-free">' + esc(t('freeNow')) + '</span>') + (S.arabicOk() ? '<button class="d-lang" type="button" aria-label="' + esc(S.lang === 'ar' ? 'English' : 'العربية') + '">' + LANG + '<span>' + (S.lang === 'ar' ? 'English' : 'العربية') + '</span></button>' : '') + '</div>' +
           fromLine() +
           '<div class="d-date">' + esc(dateFmt.format(today)) + '</div>' +
           '<div class="d-row"><div class="streak' + (st.current ? '' : ' cold') + '"><span class="fire">🔥</span>' + esc(keepAlive ? t('dKeep', { n: st.current }) : streakLabel(st.current)) + '</div></div>' +
@@ -398,12 +366,9 @@
           '<button class="d-how" type="button">' + G.ICON.bulb + esc(t('howTo')) + '</button>' +
           '</section>' +
           guestCard() +
-          moreGames() +
           '<section class="card week"><h3>' + esc(t('dWeek')) + '</h3><div class="days">' + week + '</div>' +
           '<div class="best"><span>' + esc(t('dBest')) + ': <b>' + st.best + '</b></span><span>' + esc(t('dTotal')) + ': <b>' + st.total + '</b></span></div></section>' +
           historyHtml() +
-          aboutUs(!!S.user()) +
-          '<section class="card why"><h3 style="font-size:15px;margin:0">' + esc(t('dWhy')) + '</h3><ul><li>' + esc(t('dWhy1')) + '</li><li>' + esc(t('dWhy2')) + '</li><li>' + esc(t('dWhy3')) + '</li></ul></section>' +
           '</div>';
         var go = main.querySelector('#go') || main.querySelector('#again');
         // No streak yet: explain it first, and "Let's play" starts the minute.
@@ -411,7 +376,7 @@
           if (go.id === 'go' && st.current === 0) S.howToPlay(ID, function () { play(topic, st); });
           else play(topic, st);
         });
-        main.querySelector('.d-lang').addEventListener('click', function () { S.setLang(S.lang === 'ar' ? 'en' : 'ar'); });
+        if (main.querySelector('.d-lang')) main.querySelector('.d-lang').addEventListener('click', function () { S.setLang(S.lang === 'ar' ? 'en' : 'ar'); });
         main.querySelector('.d-how').addEventListener('click', function () { S.howToPlay(ID, st.doneToday ? null : function () { play(topic, st); }); });
         var hm = main.querySelector('.h-more');
         if (hm) hm.addEventListener('click', function () { main.querySelectorAll('.hist .more-row').forEach(function (r) { r.hidden = false; }); hm.remove(); });
@@ -464,11 +429,10 @@
             var ready0 = prepare(n, topic);
             var el0 = endCard({
               tone: 'fire', icon: '🔥', big: n, count: true, label: t('dEndStreak'), week: weekDots(after, true), embers: true,
-              title: t('dWinTitle'), topic: topic, body: t('dWinGuest'), extra: moreStrip(),
+              title: t('dWinTitle'), topic: topic, body: t('dWinGuest'), extra: '',
               primary: esc(t('dSaveStreak')), secondary: [[t('dShare'), function () { close(); share(ready0); }], [t('close'), close]]
             });
             el0.querySelector('.de-primary').addEventListener('click', function () { location.href = S.signUpHref(); });
-            onMore(el0, close);
             if (navigator.vibrate) navigator.vibrate([30, 40, 60]);
           } else if (counts) {
             // 1. First full minute today: celebrate and offer to share.
@@ -484,12 +448,11 @@
             // 2. Practice after today is already earned: show the time, keep the streak.
             var el2 = endCard({
               tone: 'calm', icon: '🎤', big: G.clock(elapsed).replace(/^00:/, '0:'), label: t('dSpoken'),
-              title: t('dPracTitle'), body: n === 1 ? t('dPracBody1') : t('dPracBody', { n: n }), extra: moreStrip(),
+              title: t('dPracTitle'), body: n === 1 ? t('dPracBody1') : t('dPracBody', { n: n }), extra: '',
               primary: SHARE + esc(n === 1 ? t('dShare') : t('dShareN', { n: n })), secondary: [[t('dAgain'), function () { el2.remove(); stg.close(); play(topic, stats(known)); }], [t('close'), close]]
             });
             var ready2 = prepare(n, topic);
             el2.querySelector('.de-primary').addEventListener('click', function () { share(ready2, el2.querySelector('.shared')); });
-            onMore(el2, close);
           }
         }
       }
