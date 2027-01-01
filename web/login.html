@@ -17,6 +17,11 @@
     try {
       if (Date.now() - Number(sessionStorage.getItem('speakupfearless.googlePending') || 0) < 10 * 60 * 1000) document.documentElement.classList.add('signing-in');
     } catch (_) {}
+    // Opened inside the home page (?embed=1): only the sign-in card shows, and
+    // the home page takes over when it is done. ?google=1: the home page sent
+    // us here to go straight on to Google's page.
+    if (window.top !== window && /[?&]embed=1(&|$)/.test(location.search)) document.documentElement.classList.add('embed');
+    if (/[?&]google=1(&|$)/.test(location.search)) document.documentElement.classList.add('signing-in', 'google-now');
   </script>
   <style>
     @font-face { font-family: "Montserrat"; src: url("/assets/assets/fonts/Montserrat-Variable.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
@@ -84,7 +89,7 @@
     .icon-btn svg { width: 21px; height: 21px; }
 
     /* Layout */
-    main { position: relative; z-index: 1; max-width: 1120px; margin: 0 auto; padding: 18px 16px calc(env(safe-area-inset-bottom) + 40px); display: grid; gap: 28px; }
+    main { position: relative; z-index: 1; max-width: 1120px; margin: 0 auto; padding: 18px 16px calc(env(safe-area-inset-bottom) + 12px); display: grid; gap: 28px; }
     .intro { padding: 8px 6px 0; animation: rise .6s ease both; }
     .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--primary); }
     .eyebrow::before { content: ""; width: 22px; height: 2px; border-radius: 2px; background: currentColor; }
@@ -151,6 +156,10 @@
     @keyframes spin { to { transform: rotate(360deg); } }
     html.signing-in .card > :not(.pending) { display: none !important; }
     html.signing-in .pending { display: block; }
+    /* Inside the home page: the card alone, no header, intro or extra links. */
+    html.embed header, html.embed .intro, html.embed .try-free { display: none !important; }
+    html.embed main { display: block; max-width: 480px; min-height: 0; padding: 64px 16px calc(env(safe-area-inset-bottom) + 24px); }
+    html.embed .card { max-width: none; justify-self: auto; animation: none; }
     /* Email code */
     .verify { text-align: center; padding-top: 18px; }
     .v-ic { width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 20px; display: grid; place-items: center; background: var(--soft); color: var(--primary); }
@@ -463,6 +472,9 @@
     let mode = params.get('mode') === 'signup' ? 'signup' : 'signin';
     let peeking = false;
     const $ = (id) => document.getElementById(id);
+    const EMBED = document.documentElement.classList.contains('embed');
+    // Keeps ?embed=1 on the page's own links so it stays inside the home page.
+    const here = (query) => '/login?' + query + (EMBED ? '&embed=1' : '');
     if (!arabicOk) $('lang').classList.add('hidden');
 
     const ICON = {
@@ -527,6 +539,11 @@
     $('tabUp').addEventListener('click', () => setMode('signup'));
     $('peek').addEventListener('click', () => { peeking = !peeking; render(); });
     render();
+    // The home page picks the tab (Sign in or Create account) when it opens us.
+    window.addEventListener('message', (e) => {
+      if (e.origin !== location.origin || !e.data || e.data.type !== 'su-mode') return;
+      setMode(e.data.mode === 'signup' ? 'signup' : 'signin');
+    });
     // Until sign-in is ready, hold the form instead of letting it reload the
     // page, and send it as soon as sign-in is ready.
     let queuedSubmit = false;
@@ -555,6 +572,7 @@
     function done() {
       try { localStorage.removeItem('speakupfearless.arabic'); localStorage.removeItem('speakupfearless.me'); } catch (_) {}
       try { sessionStorage.removeItem(PENDING_KEY); } catch (_) {}
+      if (EMBED) { parent.postMessage({ type: 'su-done', next }, location.origin); return; }
       location.replace(next);
     }
     // Set just before leaving for Google's page, so the page we come back to
@@ -847,7 +865,7 @@
     $('vSkip').addEventListener('click', done);
     $('vChange').addEventListener('click', async () => {
       await signOut(auth);
-      location.replace('/login?mode=signup&next=' + encodeURIComponent(next));
+      location.replace(here('mode=signup&next=' + encodeURIComponent(next)));
     });
 
     // ?verify=verified|wrong|expired: back from the button in the code email.
@@ -869,7 +887,18 @@
       done();
     }
     // Back from Google after a same-tab sign-in.
-    if (SAME_TAB_GOOGLE) {
+    // Sent here by the home page to go straight on to Google. The address
+    // loses ?google=1 first, so coming back from Google doesn't start again.
+    const googleNow = document.documentElement.classList.contains('google-now');
+    if (googleNow) {
+      params.delete('google');
+      history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : ''));
+    }
+    if (googleNow && SAME_TAB_GOOGLE && !auth.currentUser) {
+      setBusy(true);
+      try { sessionStorage.setItem(PENDING_KEY, String(Date.now())); } catch (_) {}
+      signInWithRedirect(auth, new GoogleAuthProvider()).catch(fail);
+    } else if (SAME_TAB_GOOGLE) {
       getRedirectResult(auth).then((cred) => {
         if (cred) { setBusy(true); return googleDone(cred); }
         // Signed in already (the result was picked up during start-up).
@@ -883,6 +912,11 @@
     $('google').addEventListener('click', async () => {
       setBusy(true);
       try {
+        if (EMBED && SAME_TAB_GOOGLE && POPUP_UNSAFE) {
+          // Google's page can't open inside the home page: the whole tab goes.
+          parent.postMessage({ type: 'su-google', mode, next }, location.origin);
+          return;
+        }
         if (SAME_TAB_GOOGLE && POPUP_UNSAFE) {
           // Leaves for Google and comes back to this same page.
           try { sessionStorage.setItem(PENDING_KEY, String(Date.now())); } catch (_) {}
@@ -980,6 +1014,7 @@
       if (!email) { show(ui().needEmail, 'error'); return; }
       try { await sendPasswordResetEmail(auth, email); show(ui().resetSent, 'ok'); } catch (e) { fail(e); }
     });
+    if (EMBED) parent.postMessage({ type: 'su-ready' }, location.origin);
   </script>
 </body>
 </html>
