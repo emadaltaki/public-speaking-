@@ -40,10 +40,12 @@
     return '<button type="button" role="tab" class="' + kind + '" data-review="' + kind + '" aria-selected="' + on + '"' + (on ? '' : ' tabindex="-1"') + '><span class="who">' + icon + '</span>' +
       '<span class="n">' + name + '</span><b>' + (rating ? rating + '<i>/10</i>' : '<i>No rating</i>') + '</b></button>';
   }
+  function tabs(coachScore, aiScore) {
+    return '<div class="tc-rtabs" role="tablist" aria-label="Reviews">' + tab('coach', ICON.said, 'Coach review', coachScore, true) + tab('ai', ICON.ai, 'AI review', aiScore, false) + '</div>';
+  }
   function feedback(x, coach) {
     var fb = x.feedback || {}, sc = x.score;
-    return '<div class="tc-reviews"><div class="tc-rtabs" role="tablist" aria-label="Reviews">' +
-      tab('coach', ICON.said, 'Coach review', x.coachScore, true) + tab('ai', ICON.ai, 'AI review', sc && sc.overall, false) + '</div>' +
+    return '<div class="tc-reviews">' + tabs(x.coachScore, sc && sc.overall) +
       '<section class="tc-said coach" role="tabpanel" data-panel="coach" aria-label="Coach review">' +
       (x.coachNote ? '<p class="say">' + esc(x.coachNote).replace(/\n/g, '<br>') + '</p>'
         : '<p class="tc-empty">' + (coach ? 'No words yet. Add them when you review this talk.' : 'No note this time.') + '</p>') + '</section>' +
@@ -135,5 +137,5 @@
     if (e.target.matches && e.target.matches('.tc-talk') && !e.target.open) e.target.querySelectorAll('video, audio').forEach(function (m) { m.pause(); });
   }, true);
 
-  window.CoachTalk = { title: title, summary: summary, feedback: feedback, voice: voice, ICON: ICON };
+  window.CoachTalk = { title: title, summary: summary, feedback: feedback, tabs: tabs, voice: voice, ICON: ICON };
 })();

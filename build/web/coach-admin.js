@@ -729,8 +729,8 @@
         return;
       }
       var url = URL.createObjectURL(take.blob);
-      area.innerHTML = '<div style="margin-top:12px">' + (take.kind === 'audio' ? T.voice(url, take.duration) : '<div class="tc-player"><video controls playsinline src="' + url + '"></video></div>') + '</div>' +
-        '<div class="btn-row" style="justify-content:flex-start;margin-top:12px"><button class="btn btn-primary" type="button" id="keep">Keep and send to AI</button>' +
+      area.innerHTML = '<div class="take" style="margin-top:12px">' + (take.kind === 'audio' ? T.voice(url, take.duration) : '<div class="tc-player"><video controls playsinline src="' + url + '"></video></div>') + R.warning(take) + '</div>' +
+        '<div class="btn-row" id="keepRow" style="justify-content:flex-start;margin-top:12px"><button class="btn btn-primary" type="button" id="keep">Keep and send to AI</button>' +
         '<button class="btn btn-ghost" type="button" id="redo">Record again</button></div>';
       document.getElementById('redo').addEventListener('click', function () { URL.revokeObjectURL(url); area.innerHTML = ''; row.hidden = false; });
       document.getElementById('keep').addEventListener('click', function () {
@@ -792,12 +792,33 @@
     return '<details class="card tc-talk" data-id="' + x.id + '" data-sess="' + (x.sessionId || '') + '"' + (open ? ' open' : '') + '>' +
       T.summary(x, statusChip(x), x.uploadedBy === 'trainee' ? 'from their phone' : '') +
       '<div class="in stack">' +
+      '<div class="btn-row tc-acts" style="justify-content:flex-start"><a class="btn btn-sm btn-ghost" href="#r=' + x.id + '">' + (ready ? 'Edit' : 'Open') + '</a>' +
+      (x.status === 'review' ? '<button class="btn btn-sm btn-primary" type="button" data-share="' + x.id + '">Share</button>' : '') + '</div>' +
       (!x.playUrl ? '' : x.kind === 'audio' ? T.voice(x.playUrl, x.durationSeconds, 'none')
         : '<div class="tc-player"><video controls playsinline preload="none" src="' + esc(x.playUrl) + '"></video></div>') +
-      (ready ? T.feedback(x, true) : '<p class="tc-empty">' + (x.status === 'failed' ? esc(x.error || 'The AI could not review this talk.') : x.status === 'uploading' ? 'Waiting for the upload to finish.' : 'The AI is listening. This takes about a minute.') + '</p>') +
-      '<div class="btn-row" style="justify-content:flex-start"><a class="btn btn-sm ' + (x.status === 'shared' ? 'btn-ghost' : 'btn-primary') + '" href="#r=' + x.id + '">' +
-      (x.status === 'review' ? 'Review and share' : x.status === 'shared' ? 'Edit feedback' : 'Open') + '</a></div></div></details>';
+      (ready ? T.feedback(x, true) : '<p class="tc-empty">' + (x.status === 'failed' ? esc(x.error || 'The AI could not review this talk.') : x.status === 'uploading' ? 'Waiting for the upload to finish.' : 'The AI is listening. This takes about a minute.') + '</p>') + '</div></details>';
   }
+  function sharedToast(t) { S.toast(t && t.linked ? 'Shared with ' + t.firstName : 'Shared. They\'ll see it once they use their invite link.', true); }
+  // Share straight from the list: only this row changes, and a talk that's
+  // playing keeps playing.
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-share]');
+    if (!b) return;
+    b.disabled = true;
+    S.api('/v1/admin/coach/recordings/' + b.dataset.share, { method: 'PATCH', body: { shared: true } }).then(function (r) {
+      if (!r || r.status !== 200) { b.disabled = false; return fail(r); }
+      var row = b.closest('.tc-talk'), x = (recsNow || []).filter(function (q) { return String(q.id) === b.dataset.share; })[0];
+      if (x) x.status = 'shared';
+      if (row) {
+        var chip = row.querySelector('summary .chip'), by = row.querySelector('.tc-said .by');
+        if (chip) chip.outerHTML = statusChip({ status: 'shared' });
+        if (by) by.textContent = 'Made by AI, approved by you';
+      }
+      b.remove();
+      sharedToast(x && trainee(x.traineeId));
+      refreshData();
+    });
+  });
 
   var shown = null; // what the talks list shows now, so a refresh that changes nothing leaves it alone
   function loadRecordings(id) {
@@ -850,11 +871,11 @@
       var player = !rec.playUrl ? '' : rec.kind === 'audio' ? T.voice(rec.playUrl, rec.durationSeconds)
         : '<div class="tc-player"><video controls playsinline preload="metadata" src="' + esc(rec.playUrl) + '"></video></div>';
       var head = back + '<div><h1 class="page-title" style="font-size:26px">' + esc(rec.traineeName || 'Talk') + '</h1><div class="tc-meta">' +
-        esc(dateLabel(rec.createdAt)) + (rec.durationSeconds ? ' · ' + R.fmt(rec.durationSeconds) : '') + ' <span id="recChip">' + statusChip(rec) + '</span>' + (rec.topic ? ' · ' + esc(rec.topic) : '') + '</div></div>' + player;
+        esc(dateLabel(rec.createdAt)) + (rec.durationSeconds ? ' · ' + R.fmt(rec.durationSeconds) : '') + ' <span id="recChip">' + statusChip(rec) + '</span>' + (rec.topic ? ' · ' + esc(rec.topic) : '') + '</div></div>';
       var moved = '<div class="card tc-goes">' + picker({ id: 'recMove', value: rec.sessionId || '', label: 'Session', none: 'No session' }) + '</div>';
       var del = '<div class="btn-row" style="justify-content:flex-end"><button class="btn btn-danger btn-sm" type="button" id="delRec">Delete this talk</button></div>';
       if (rec.status === 'uploading' || rec.status === 'analysing' || rec.status === 'failed') {
-        main.innerHTML = head + '<div class="card">' + (rec.status === 'failed'
+        main.innerHTML = head + player + '<div class="card">' + (rec.status === 'failed'
           ? '<p class="cr-err">' + esc(rec.error || 'The AI could not review this talk.') + '</p><button class="btn btn-primary" type="button" id="rerun" style="margin-top:12px">Run the AI again</button>'
           : '<div class="tc-meta"><span class="tc-spin"></span>' + (rec.status === 'uploading' ? 'Waiting for the upload to finish.' : 'The AI is listening. This takes about a minute.') + '</div>' +
             '<button class="btn btn-ghost btn-sm" type="button" id="rerun" style="margin-top:12px">Stuck? Run the AI again</button>') + '</div>' + del;
@@ -876,17 +897,19 @@
         }).join('') + '</div><button class="link tc-add" type="button" data-add="' + key + '">+ Add a point</button>';
       };
       var shared = rec.status === 'shared';
-      main.innerHTML = head + moved +
-        '<section class="tc-said coach"><h3><span class="who">' + T.ICON.coach + '</span>Your review</h3>' +
+      main.innerHTML = '<div class="stack tc-edit">' + head +
+        '<div class="tc-sticky"><button class="btn" type="button" id="shareFb"></button><button class="btn" type="button" id="saveFb"></button></div>' +
+        player + '<div class="tc-reviews">' + T.tabs(rec.coachScore, ai.overall) +
+        '<section class="tc-said coach" role="tabpanel" data-panel="coach" aria-label="Coach review">' +
         '<div class="tc-rate" role="group" aria-label="Your rating out of 10"><p>Your rating<b id="rateNow"></b></p><div>' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (n) { return '<button type="button" data-rate="' + n + '">' + n + '</button>'; }).join('') + '</div></div>' +
-        '<textarea class="tc-ta" id="note" rows="3" aria-label="What you say to them" placeholder="Your own words to them. They see this first, under &quot;Coach review&quot;.">' + esc(rec.coachNote || '') + '</textarea></section>' +
-        '<div class="card"><div class="tc-said"><h3><span class="who">' + T.ICON.ai + '</span>AI review</h3></div><span class="tc-badge" id="aiBadge"></span>' +
-        (ai.scores ? '<div class="tc-scores" style="margin-top:14px"><div class="s"><b>' + ai.overall + '/10</b><span>Overall voice</span></div><div class="s"><b>' + (m.wordsPerMinute || 0) + '</b><span>Words per minute</span></div><div class="s"><b>' + (m.fillerCount || 0) + '</b><span>Filler words</span></div></div>' : '') +
+        '<textarea class="tc-ta" id="note" rows="3" aria-label="What you say to them" placeholder="Your own words to them. They see this first.">' + esc(rec.coachNote || '') + '</textarea></section>' +
+        '<section class="tc-said ai" role="tabpanel" data-panel="ai" aria-label="AI review" hidden><span class="tc-badge" id="aiBadge"></span>' +
+        (ai.scores ? '<div class="tc-scores two" style="margin-top:14px"><div class="s"><b>' + (m.wordsPerMinute || 0) + '</b><span>Words per minute</span></div><div class="s"><b>' + (m.fillerCount || 0) + '</b><span>Filler words</span></div></div>' : '') +
         '<div class="tc-fb" style="margin-top:14px"><h3><span class="dot"></span>What went well</h3>' + bullets('wentWell', fb.wentWell || []) +
         '<h3><span class="dot work"></span>What to work on</h3>' + bullets('workOn', fb.workOn || []) +
-        '<h3><span class="dot next"></span>Next step</h3><textarea class="tc-ta" id="nextStep" rows="2">' + esc(fb.nextStep || '') + '</textarea></div></div>' +
-        (ai.transcript ? '<details class="card"><summary class="link">What the AI heard</summary><p style="margin:10px 0 0;white-space:pre-wrap">' + esc(ai.transcript.map(function (w) { return w.w || w.t || ''; }).join(' ')) + '</p></details>' : '') +
-        '<div class="tc-sticky"><button class="btn" type="button" id="shareFb"></button><button class="btn" type="button" id="saveFb"></button></div>' + del;
+        '<h3><span class="dot next"></span>Next step</h3><textarea class="tc-ta" id="nextStep" rows="2">' + esc(fb.nextStep || '') + '</textarea></div>' +
+        (ai.transcript ? '<details style="margin-top:14px"><summary class="link">What the AI heard</summary><p style="margin:10px 0 0;white-space:pre-wrap">' + esc(ai.transcript.map(function (w) { return w.w || w.t || ''; }).join(' ')) + '</p></details>' : '') +
+        '</section></div>' + moved + del + '</div>';
 
       // Moving the talk to another session saves right away.
       var mv = document.getElementById('recMove');
@@ -907,6 +930,7 @@
       var showRate = function () {
         main.querySelectorAll('[data-rate]').forEach(function (b) { b.setAttribute('aria-pressed', +b.dataset.rate === rate); });
         document.getElementById('rateNow').textContent = rate ? rate + '/10' : 'Tap a number';
+        main.querySelector('.tc-rtabs .coach b').innerHTML = rate ? rate + '<i>/10</i>' : '<i>No rating</i>';
       };
       main.querySelector('.tc-rate').addEventListener('click', function (e) {
         var b = e.target.closest('[data-rate]');
@@ -919,6 +943,8 @@
       // Text boxes grow to fit what's in them.
       var fit = function (ta) { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 4) + 'px'; };
       main.querySelectorAll('.tc-ta').forEach(fit);
+      // Boxes in the tab that was closed have no height until it opens.
+      main.querySelector('.tc-rtabs').addEventListener('click', function () { setTimeout(function () { main.querySelectorAll('.tc-ta').forEach(fit); }, 0); });
       main.oninput = function (e) { if (e.target.classList.contains('tc-ta')) fit(e.target); };
       main.querySelectorAll('[data-add]').forEach(function (b) {
         b.addEventListener('click', function () {
@@ -967,7 +993,7 @@
           showShared();
           var t = trainee(rec.traineeId);
           if (!shared) S.toast('Not shared anymore.', true);
-          else S.toast(t && t.linked ? 'Shared with ' + t.firstName : 'Shared. They\'ll see it once they use their invite link.', true);
+          else sharedToast(t);
           refreshData();
         });
       });
