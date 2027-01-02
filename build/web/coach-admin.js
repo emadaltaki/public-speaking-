@@ -226,6 +226,54 @@
     }
     document.title = (n ? '(' + n + ') ' : '') + TITLE;
   }
+  // ------------------------------------------------------------ open for everyone
+  // For some hours, everyone with an account gets a button to send a video.
+  // It all goes to one session. fixed: that session, on its own page.
+  function timeLeft(iso) {
+    var m = Math.max(1, Math.ceil((new Date(iso) - Date.now()) / 60000));
+    return m < 60 ? m + ' min left' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '') + ' left';
+  }
+  function showOpen() {
+    var box = document.getElementById('everyone');
+    if (!box) return;
+    var o = data.open && new Date(data.open.closesAt) > Date.now() ? data.open : null, fixed = box.dataset.fixed;
+    if (o) {
+      box.innerHTML = '<div class="card tc-open-now"><div class="tc-h"><h2><i class="live"></i>Open for everyone</h2><span class="chip ok">' + esc(timeLeft(o.closesAt)) + '</span></div>' +
+        '<p><b>' + o.received + '</b> in so far. They go to <b>' + esc(o.sessionTitle) + '</b>.</p>' +
+        '<div class="btn-row">' + (String(o.sessionId) === fixed ? '' : '<a class="btn btn-primary btn-sm" href="#s=' + o.sessionId + '">See videos</a>') +
+        '<button class="btn btn-ghost btn-sm" type="button" data-all="extend">Add an hour</button><button class="btn btn-danger btn-sm" type="button" data-all="close">Close now</button></div></div>';
+      return;
+    }
+    if (box.querySelector('.tc-more')) return; // leave a form they're filling in
+    var x = session();
+    box.innerHTML = '<details class="card tc-more"><summary><h2>Open recording for everyone</h2></summary>' +
+      '<p class="tc-empty">Everyone with an account gets a big button to send you a video, 3 at most.</p>' +
+      (fixed ? '' : picker({ id: 'openSess', value: x ? x.id : '', label: 'Videos go to', none: 'Pick a session' })) +
+      '<label class="tc-field"><span>For how long</span><select class="tc-sel" id="openHours">' + [1, 2, 3, 4, 5, 6, 8, 12, 24].map(function (h) { return '<option value="' + h + '">' + h + ' hour' + (h === 1 ? '' : 's') + '</option>'; }).join('') + '</select></label>' +
+      '<button class="btn btn-primary" type="button" data-all="open" style="margin-top:14px">Open for everyone</button></details>';
+  }
+  main.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-all]');
+    if (!b || b.disabled) return;
+    var act = b.dataset.all, body = { action: act, hours: 1 };
+    if (act === 'open') {
+      var sel = document.getElementById('openSess');
+      body.sessionId = +(sel ? sel.value : document.getElementById('everyone').dataset.fixed) || 0;
+      body.hours = +document.getElementById('openHours').value;
+      if (!body.sessionId) { S.toast('Pick a session first.'); return; }
+    }
+    b.disabled = true;
+    S.api('/v1/admin/coach/open', { method: 'POST', body: body }).then(function (r) {
+      b.disabled = false;
+      if (!r || r.status !== 200) return fail(r);
+      asked++; // a check already on its way is out of date
+      data.open = r.body.open;
+      S.toast(act === 'open' ? 'Open. Everyone gets the button now.' : act === 'close' ? 'Closed.' : 'One more hour added.', true);
+      showOpen();
+    });
+  });
+  var onFresh = null; // what the page on screen does with new numbers
+
   var TITLE = document.title, asked = 0;
   // New requests show up by themselves while the page is open.
   setInterval(function () {
@@ -236,6 +284,13 @@
       var had = requests().map(function (x) { return x.email; }).join();
       var before = data.requests || [];
       data.requests = r.body.requests;
+      data.open = r.body.open;
+      showOpen();
+      if (onFresh && onFresh.box.isConnected) {
+        data.trainees = r.body.trainees;
+        data.sessions = r.body.sessions;
+        onFresh.run();
+      }
       if (requests().map(function (x) { return x.email; }).join() === had) return;
       var fresh = requests().filter(function (x) { return !before.some(function (y) { return y.email === x.email; }); });
       showRequests();
@@ -256,7 +311,7 @@
   var HOME_KEY = 'speakupfearless.coachHome';
   function homeView() {
     main.innerHTML = '<div id="reqs" aria-live="polite"></div>' +
-      '<h1 class="page-title">Coach admin</h1>' +
+      '<h1 class="page-title">Coach admin</h1><div id="everyone"></div>' +
       (data.storageReady ? '' : '<div class="tc-warn"><b>Video storage isn\'t set up yet.</b> You can add sessions and attendees, but recording stays off until the storage settings are added on the server.</div>') +
       '<div class="tc-tabs two" role="tablist" aria-label="Coach admin"><button type="button" role="tab" data-home="sessions">' + T.ICON.day + 'Sessions</button><button type="button" role="tab" data-home="people">' + ICON.user + 'Attendees</button></div>' +
       '<div class="stack" data-pane="sessions"><div class="card"><div class="tc-h"><h2>Your sessions</h2><button class="btn btn-primary btn-sm" type="button" id="sessNew" aria-expanded="false">+ New session</button></div>' +
@@ -269,6 +324,7 @@
       '<label class="tc-field"><span>Who</span><input class="tc-in" id="wSearch" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Start typing a name or email" aria-controls="wList"></label>' +
       '<div id="wList" class="tc-found" aria-live="polite"></div></details></div>';
     showRequests();
+    showOpen();
 
     var showTab = function (k) {
       main.querySelectorAll('[data-home]').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.home === k); });
@@ -313,6 +369,7 @@
       document.getElementById('tCount').textContent = data.trainees.length;
       filter();
     };
+    onFresh = { box: search, run: refreshRows };
     // The same box finds people who have an account but aren't attendees yet.
     bindUserSearch({
       input: 'search', box: 'uList', head: 'Has an account, not added yet', quiet: true,
@@ -391,12 +448,64 @@
     });
   }
 
+  // Every talk from a session as pictures with names, to find the person
+  // behind a video. New ones join at the front; the rest stay put.
+  var peek = window.IntersectionObserver && new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      peek.unobserve(e.target);
+      e.target.src = e.target.dataset.src;
+    });
+  }, { rootMargin: '300px' });
+  function sessionVideos(sid) {
+    S.api('/v1/admin/coach/sessions/' + sid + '/recordings').then(function (r) {
+      var box = document.getElementById('sVids');
+      if (!r || r.status !== 200 || !box || location.hash !== '#s=' + sid) return;
+      var ul = box.querySelector('ul'), recs = r.body.recordings, input = document.getElementById('vSearch');
+      box.hidden = !recs.length;
+      box.querySelector('.chip').textContent = recs.length;
+      input.hidden = recs.length < 5;
+      var have = {};
+      [].forEach.call(ul.children, function (li) { have[li.dataset.id] = li; });
+      recs.slice().reverse().forEach(function (x) { // oldest first, each put in front
+        var li = have[x.id];
+        delete have[x.id];
+        if (li && li.dataset.status === x.status) return;
+        var fresh = document.createElement('li'), t = trainee(x.traineeId);
+        fresh.dataset.id = x.id;
+        fresh.dataset.status = x.status;
+        fresh.dataset.q = (x.traineeName + ' ' + ((t && t.email) || '') + ' ' + x.topic).toLowerCase();
+        fresh.innerHTML = '<a href="#r=' + x.id + '"><span class="pic' + (x.kind === 'audio' ? ' voice' : '') + '">' +
+          (x.kind === 'audio' ? ICON.mic : x.playUrl ? '<video muted playsinline preload="metadata" tabindex="-1" data-src="' + esc(x.playUrl) + '#t=0.5"></video>' : ICON.video) +
+          (x.durationSeconds ? '<i>' + R.fmt(x.durationSeconds) + '</i>' : '') + '</span><b>' + esc(x.traineeName) + '</b><small>' + esc(dateLabel(x.createdAt)) + '</small>' + statusChip(x) + '</a>';
+        if (li) li.replaceWith(fresh); else ul.prepend(fresh);
+        var v = fresh.querySelector('video');
+        if (v) { if (peek) peek.observe(v); else v.src = v.dataset.src; }
+      });
+      Object.keys(have).forEach(function (k) { have[k].remove(); });
+      var filter = input.oninput = function () {
+        var q = input.value.trim().toLowerCase(), n = 0;
+        [].forEach.call(ul.children, function (li) {
+          var ok = q.split(/\s+/).every(function (w) { return li.dataset.q.indexOf(w) >= 0; });
+          li.hidden = !ok;
+          if (ok) n++;
+        });
+        document.getElementById('vNone').hidden = n > 0;
+      };
+      filter();
+    });
+  }
+
   // Who came to one session (#s=5). Tapping someone opens their talks from it.
   function sessionView(sid) {
     var x = sessionById(sid);
     if (!x) { location.hash = ''; return; }
     S.store(SESSION_KEY, String(sid)); // what gets recorded next belongs here
     main.innerHTML = '<div><a class="tc-back" href="#">' + ICON.back + 'All sessions</a><h1 class="page-title" style="font-size:28px">' + esc(x.title) + '</h1><div class="tc-meta">' + esc(day(x.heldOn)) + '</div></div>' +
+      '<div id="everyone" data-fixed="' + sid + '"></div>' +
+      '<div class="card" id="sVids" hidden><div class="tc-h"><h2>Videos</h2><span class="chip muted"></span></div>' +
+      '<input class="tc-in" id="vSearch" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Find by name or topic" aria-label="Find a video by name or topic" hidden>' +
+      '<ul class="tc-vids"></ul><p class="tc-empty" id="vNone" hidden>No video matches that.</p></div>' +
       '<div class="card"><div class="tc-h"><h2>Who came</h2><span class="chip muted" id="sCount"></span></div><div id="sWho"></div></div>' +
       '<div class="card"><h2 class="tc-title">Add people</h2>' +
       '<input class="tc-in" id="sSearch" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Start typing a name or email" aria-label="Add people to this session" aria-controls="sFound">' +
@@ -412,6 +521,10 @@
       }).join('') + '</ul>';
     };
     rows();
+    showOpen();
+    sessionVideos(sid);
+    cameFrom = '#s=' + sid;
+    onFresh = { box: document.getElementById('sWho'), run: function () { rows(); sessionVideos(sid); } };
     document.getElementById('sWho').addEventListener('click', function (e) {
       var b = e.target.closest('[data-off]');
       if (!b || b.disabled) return;
@@ -858,6 +971,7 @@
   // ------------------------------------------------------------ review
   var cameFrom = ''; // the attendee page they opened this talk from
   function backTo(rec) {
+    if (rec.sessionId && cameFrom === '#s=' + rec.sessionId) return cameFrom;
     var m = cameFrom.match(PERSON);
     return m && m[2] === String(rec.traineeId) ? cameFrom : '#t=' + rec.traineeId + '/history';
   }
@@ -867,11 +981,11 @@
     S.api('/v1/admin/coach/recordings/' + id).then(function (r) {
       if (!r || r.status !== 200) { main.innerHTML = '<a class="tc-back" href="#">' + ICON.back + 'Back</a><div class="card"><p class="tc-empty">Couldn\'t open this talk.</p></div>'; return; }
       var rec = r.body;
-      var back = '<a class="tc-back" href="' + backTo(rec) + '">' + ICON.back + esc(rec.traineeName || 'Attendee') + '</a>';
+      var back = '<a class="tc-back" href="' + backTo(rec) + '">' + ICON.back + esc(/^#s=\d+$/.test(backTo(rec)) ? sessionName(rec.sessionId) : rec.traineeName || 'Attendee') + '</a>';
       var player = !rec.playUrl ? '' : rec.kind === 'audio' ? T.voice(rec.playUrl, rec.durationSeconds)
         : '<div class="tc-player"><video controls playsinline preload="metadata" src="' + esc(rec.playUrl) + '"></video></div>';
       var head = back + '<div><h1 class="page-title" style="font-size:26px">' + esc(rec.traineeName || 'Talk') + '</h1><div class="tc-meta">' +
-        esc(dateLabel(rec.createdAt)) + (rec.durationSeconds ? ' · ' + R.fmt(rec.durationSeconds) : '') + ' <span id="recChip">' + statusChip(rec) + '</span>' + (rec.topic ? ' · ' + esc(rec.topic) : '') + '</div></div>';
+        esc(dateLabel(rec.createdAt)) + (rec.durationSeconds ? ' · ' + R.fmt(rec.durationSeconds) : '') + ' <span id="recChip">' + statusChip(rec) + '</span>' + (rec.topic ? ' · ' + esc(rec.topic) : '') + ' · <a class="link" href="#t=' + rec.traineeId + '/history">All their talks</a></div></div>';
       var moved = '<div class="card tc-goes">' + picker({ id: 'recMove', value: rec.sessionId || '', label: 'Session', none: 'No session' }) + '</div>';
       var del = '<div class="btn-row" style="justify-content:flex-end"><button class="btn btn-danger btn-sm" type="button" id="delRec">Delete this talk</button></div>';
       if (rec.status === 'uploading' || rec.status === 'analysing' || rec.status === 'failed') {

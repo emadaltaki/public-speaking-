@@ -746,4 +746,10 @@
     me: me, meCache: meCache, onMe: onMe, aiCoachOn: aiCoachOn, arabicOk: function () { return AR_OK; }, API: API, IS_DEV: IS_DEV
   };
   document.addEventListener('DOMContentLoaded', renderHeader);
+  // The button everyone gets while the coach has recording open.
+  document.addEventListener('DOMContentLoaded', function () {
+    var s = document.createElement('script');
+    s.src = '/open.js';
+    document.body.appendChild(s);
+  });
 })();
