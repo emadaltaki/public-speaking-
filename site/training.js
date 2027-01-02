@@ -39,6 +39,13 @@
   function lockedView(signedIn) {
     document.documentElement.classList.remove('rec-fit');
     var invite = !signedIn && S.store(INVITE_KEY);
+    var live = !signedIn && !invite && window.CoachOpen && window.CoachOpen.now;
+    if (live) {
+      main.innerHTML = '<section class="tc-hero"><span class="kick"><i class="live"></i>Open now</span><h1>Send your coach a video</h1>' +
+        '<p>Make a free account, then record yourself. Your coach and the AI both review it.</p>' +
+        '<div class="btn-row"><a class="btn btn-primary" href="/login?mode=signup&next=%2Ftraining">Create my account</a><a class="btn btn-ghost" href="/login?next=%2Ftraining">I have an account</a></div></section>';
+      return;
+    }
     if (invite) {
       main.innerHTML = '<section class="tc-hero"><span class="kick">' + ICON.check + 'Waiting for you</span><h1>Your talk and feedback are ready to open</h1>' +
         '<p>Your coach sent you this link. Create a free account, or sign in if you have one, to see your talks.</p>' +
@@ -86,8 +93,10 @@
     if (!w) return '';
     if (w.open) {
       var mins = Math.max(1, Math.ceil((new Date(w.closesAt) - Date.now()) / 60000));
-      return '<div class="tc-window" id="winLine">' + ICON.clock + '<span><b>' + mins + ' min</b> left, ' + w.uploadsLeft + ' recording' + (w.uploadsLeft === 1 ? '' : 's') + ' to go</span></div>';
+      var time = mins < 60 ? mins + ' min' : Math.floor(mins / 60) + ' h' + (mins % 60 ? ' ' + mins % 60 + ' min' : '');
+      return '<div class="tc-window" id="winLine">' + ICON.clock + '<span><b>' + time + '</b> left, ' + w.uploadsLeft + ' recording' + (w.uploadsLeft === 1 ? '' : 's') + ' to go</span></div>';
     }
+    if (!w.uploadsLeft && new Date(w.closesAt) > Date.now()) return '<div class="tc-window">' + ICON.check + '<span>You\'ve sent all your recordings. Your coach will review them.</span></div>';
     return '<div class="tc-window closed">' + ICON.lock + '<span>Recording is closed. Ask your coach to open it again.</span></div>';
   }
 
@@ -95,8 +104,8 @@
     var w = state.window;
     if (!w) return '';
     var off = w.open ? '' : ' disabled';
-    return '<div class="card tc-rec" id="recCard"><h2 class="tc-title">Record your talk</h2>' +
-      '<p class="tc-empty" style="margin-bottom:12px">Video or just your voice, up to 5 minutes.</p>' +
+    return '<div class="card tc-rec" id="recCard"><h2 class="tc-title">' + (state.openFor ? 'Send your coach a video' : 'Record your talk') + '</h2>' +
+      '<p class="tc-empty" style="margin-bottom:12px">Video or just your voice, up to 5 minutes.' + (state.openFor ? ' It goes to <b>' + esc(state.openFor) + '</b>.' : '') + '</p>' +
       windowLine(w) +
       '<div class="btn-row rec-row" style="margin-top:14px"><button class="btn btn-primary" type="button" data-rec="video"' + off + '>' + ICON.video + 'Record video</button>' +
       '<button class="btn btn-ghost" type="button" data-rec="audio"' + off + '>' + ICON.mic + 'Voice only</button>' +
@@ -209,7 +218,7 @@
     clearInterval(tick);
     if (state.window && state.window.open) {
       tick = setInterval(function () {
-        if (new Date(state.window.closesAt) <= Date.now()) { load(); return; }
+        if (new Date(state.window.closesAt) <= Date.now()) { if (!recording()) load(); return; }
         var line = document.getElementById('winLine');
         if (line) line.outerHTML = windowLine(state.window);
       }, 20000);
@@ -218,6 +227,8 @@
 
   // ------------------------------------------------------------ recording
   var busy = false;
+  // Recording, looking at a take or sending it: the page must not change under them.
+  function recording() { return busy || !!document.querySelector('#recArea .cr-rec, #recArea #sendIt'); }
   function bindRecord() {
     var card = document.getElementById('recCard');
     if (!card) return;
@@ -274,7 +285,7 @@
           busy = false;
           st.innerHTML = '<p class="cr-err">' + esc(e.message || 'Something went wrong.') + '</p>';
           area.querySelectorAll('button').forEach(function (b) { b.disabled = false; });
-          if (e.code === 'closed' || e.code === 'full') load();
+          if (e.code === 'full') load();
         });
     });
   }
@@ -324,7 +335,7 @@
     var u = S.user();
     if (!u) return lockedView(false);
     if (!state) return;
-    if (!state.linked) return lockedView(true);
+    if (!state.linked && !(state.window && state.window.open)) return lockedView(true);
     // A bar in the progress chart opens its talk.
     var m = location.hash.match(/^#r=(\d+)$/);
     if (m) {
@@ -343,12 +354,23 @@
       render();
     });
   }
+  // The coach opened recording for everyone, or closed it.
+  document.addEventListener('coachopen', function (e) {
+    if (!S.user()) return render();
+    if (!state || recording()) return;
+    if (e.detail.open) {
+      if (state.window && state.window.open) return;
+      if ([].some.call(main.querySelectorAll('video, audio'), function (m) { return !m.paused; })) return;
+      tab = 'record';
+    }
+    load();
+  });
   // Waiting to record: check for the coach opening it, so nobody has to refresh.
   setInterval(function () {
-    if (!state || busy || document.hidden || (state.window && state.window.open) || !(state.requested || (state.linked && tab === 'record'))) return;
+    if (!state || recording() || document.hidden || (state.window && state.window.open) || !(state.requested || (state.linked && tab === 'record'))) return;
     if ([].some.call(main.querySelectorAll('video, audio'), function (m) { return !m.paused; })) return;
     S.api('/v1/coach/me').then(function (r) {
-      if (!r || r.status !== 200 || !r.body.window || !r.body.window.open || busy) return;
+      if (!r || r.status !== 200 || !r.body.window || !r.body.window.open || recording()) return;
       state = r.body;
       tab = 'record';
       render();
